@@ -4,7 +4,7 @@ const ML=require('../js/money.js');
 const D25={type:'date',day:25};
 // A state with full months: pay £2000, saving £200, one £1000 bill on the 1st, paid on the 1st.
 const base=o=>({settings:{pay:200000,payRule:{type:'date',day:1},savePlan:20000,currency:'GBP'},first:null,bills:[{id:'r',name:'Rent',amount:100000,day:1,cat:'home'}],
-  spends:[],income:[],goals:[],allow:{},confirmed:{},badges:[],...o});
+  spends:[],income:[],goals:[],allow:{},lb:{},confirmed:{},badges:[],...o});
 const sp=(day,amount,cat='groceries')=>({id:day+amount+cat,t:day+'T12:00:00.000Z',day,amount,cat,note:''});
 
 test('parseAmount accepts common ways of typing money and refuses the rest',()=>{
@@ -115,3 +115,21 @@ test('patterns wait for three weeks of data',()=>{
   const s=base();s.spends.push(sp('2026-12-02',3000));
   assert.deepEqual(ML.patterns(s,'2026-12-10'),[]);
 });
+
+test('final: changing bills later does not wipe past streak days (snapshots)',()=>{
+  const s=base();
+  for(let i=1;i<=5;i++){const k='2026-12-0'+i;s.confirmed[k]=true;s.allow[k]=ML.dayInfo(s,k).allow;s.lb[k]=ML.dayInfo(s,k).leftBefore}
+  assert.equal(ML.streak(s,'2026-12-05').cur,5);
+  s.bills.push({id:'big',amount:90000,day:20});
+  assert.equal(ML.streak(s,'2026-12-05').cur,5);
+});
+
+test('final: savings actually moved this period are what come off the pot',()=>{
+  const s=base({savedPeriods:['2026-12-01']});s.goals.push({id:'g',name:'Savings',target:0,moves:[{id:'a',day:'2026-12-01',amount:20000,auto:true}]});
+  const P=ML.periodFor('2026-12-05',s.settings.payRule),pot=ML.periodPot(s,P);assert.equal(pot,80000);
+  s.settings.savePlan=0;assert.equal(ML.periodPot(s,P),80000);// plan changed after payday: saving already made still counts once
+  s.goals=[];assert.equal(ML.periodPot(s,P),100000);// goal deleted: money goes back
+  const N=ML.periodFor('2027-01-05',s.settings.payRule);s.settings.savePlan=5000;assert.equal(ML.periodPot(s,N),200000-100000-5000);// not yet moved: plan
+});
+
+test('final: a trailing point from the number pad is fine',()=>{assert.equal(ML.parseAmount('4.'),400)});

@@ -5,7 +5,7 @@ const KEY='pulse-money.v1';
 const CURRENCIES=['GBP','EUR','USD'];
 function fresh(){return {v:1,demo:false,onboarded:false,
   settings:{pay:0,payRule:{type:'date',day:25},savePlan:0,saveGoal:null,currency:'GBP',theme:'system',haptics:true,cats:ML.DEFAULT_CATS.map(c=>[...c])},
-  first:null,bills:[],spends:[],income:[],goals:[],allow:{},confirmed:{},badges:[],lastBackup:null,backupNag:null,supportShown:null,recapSeen:null,savedPeriods:[]}}
+  first:null,bills:[],spends:[],income:[],goals:[],allow:{},lb:{},confirmed:{},badges:[],lastBackup:null,backupNag:null,supportShown:null,recapSeen:null,savedPeriods:[]}}
 const DAYK=/^\d{4}-\d\d-\d\d$/,SAFEID=/^[\w-]{1,40}$/;
 const okP=(n,max=100000000)=>Number.isInteger(n)&&n>=0&&n<=max;
 const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
@@ -25,7 +25,7 @@ function migrate(o){const n=fresh();o=o&&typeof o==='object'&&!Array.isArray(o)?
     moves:(Array.isArray(x.moves)?x.moves:[]).filter(m=>m&&Number.isInteger(m.amount)&&Math.abs(m.amount)<=100000000&&DAYK.test(m.day)).map(m=>({id:id(m.id),day:m.day,amount:m.amount,auto:!!m.auto}))}));
   if(g.saveGoal&&!out.goals.some(x=>x.id===g.saveGoal))g.saveGoal=null;
   const dict=(d,ok)=>Object.fromEntries(Object.entries(d&&typeof d==='object'&&!Array.isArray(d)?d:{}).filter(([k,v])=>DAYK.test(k)&&ok(v)));
-  out.allow=dict(o.allow,v=>okP(v));out.confirmed=dict(o.confirmed,v=>v===true);
+  out.allow=dict(o.allow,v=>okP(v));out.lb=dict(o.lb,v=>Number.isInteger(v)&&Math.abs(v)<=1000000000);out.confirmed=dict(o.confirmed,v=>v===true);
   out.badges=Array.isArray(o.badges)?o.badges.filter(b=>ML.BADGES.some(x=>x.id===b)):[];
   ['lastBackup','backupNag','supportShown','recapSeen'].forEach(k=>{if(out[k]!=null&&!DAYK.test(out[k]))out[k]=null});
   out.savedPeriods=Array.isArray(o.savedPeriods)?o.savedPeriods.filter(k=>DAYK.test(k)):[];
@@ -64,10 +64,13 @@ function ensureToday(){if(!S||(!S.onboarded&&!S.demo))return;const k=today(),d=M
   if(S.settings.savePlan>0&&!d.partial&&!S.savedPeriods.includes(d.period.start)&&(!S.first||S.first.date<d.period.start)){
     let g=S.goals.find(x=>x.id===S.settings.saveGoal);if(!g){g={id:uid(),name:'Savings',target:0,date:null,emoji:'🐷',moves:[]};S.goals.push(g);S.settings.saveGoal=g.id}
     g.moves.push({id:uid(),day:d.period.start,amount:S.settings.savePlan,auto:true});S.savedPeriods.push(d.period.start);ch=true}
-  if(S.allow[k]==null){S.allow[k]=ML.dayInfo(S,k).allow;ch=true}
+  // Days the app wasn't opened get their amounts filled in, in order, so later changes can't rewrite them.
+  const last=Object.keys(S.allow).filter(x=>x<k).sort().pop();
+  if(last)for(let x=ML.dayAdd(last,1),i=0;x<k&&i<400;x=ML.dayAdd(x,1),i++)if(S.allow[x]==null){const di=ML.dayInfo(S,x);S.allow[x]=di.allow;S.lb[x]=di.leftBefore;ch=true}
+  if(S.allow[k]==null){const di=ML.dayInfo(S,k);S.allow[k]=di.allow;S.lb[k]=di.leftBefore;ch=true}
   if(ch)save()}
 // Pay, bills, the savings plan or extra income changed: today's amount is worked out again (past days keep theirs).
-function invalidateToday(){delete S.allow[today()];ensureToday()}
+function invalidateToday(){delete S.allow[today()];delete S.lb[today()];ensureToday()}
 loadState();
 
 // Sample-data banner.

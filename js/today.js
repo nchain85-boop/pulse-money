@@ -28,7 +28,7 @@ function ringCard(d){const k=today(),toPay=ML.dayDiff(d.period.next,k);let line=
 
 function todayList(k){const sp=S.spends.filter(x=>x.day===k).sort((a,b)=>a.t<b.t?1:-1),inc=S.income.filter(x=>x.day===k);
   const rows=[...inc.map(x=>`<li><button class="rowb" data-income="${x.id}"><span class="em" aria-hidden="true">💷</span><span class="tx"><b>${esc(x.note||'Extra income')}</b><small>Income</small></span><span class="am in">+${money(x.amount)}</span></button></li>`),
-    ...sp.map(x=>{const c=catOf(x.cat);return `<li><button class="rowb" data-spend="${x.id}"><span class="em" aria-hidden="true">${c[2]}</span><span class="tx"><b>${esc(c[1])}</b>${x.note?`<small>${esc(x.note)}</small>`:`<small>${clockOf(x.t)}</small>`}</span><span class="am">${money(x.amount)}</span></button></li>`})];
+    ...sp.map(x=>{const c=catOf(x.cat);return `<li><button class="rowb" data-spend="${x.id}"><span class="em" aria-hidden="true">${esc(c[2])}</span><span class="tx"><b>${esc(c[1])}</b>${x.note?`<small>${esc(x.note)}</small>`:`<small>${clockOf(x.t)}</small>`}</span><span class="am">${money(x.amount)}</span></button></li>`})];
   let foot='';if(!sp.length)foot=S.confirmed[k]?`<p class="muted center">No-spend day ✓</p>`:`<button class="btn ghost wide" data-act="noSpend">No spends today</button>`;
   return `<div class="card"><h2>Spent today</h2>${rows.length?`<ul class="rows">${rows.join('')}</ul>`:'<p class="muted">Nothing logged yet today.</p>'}${foot}</div>`}
 
@@ -63,14 +63,14 @@ ACTIONS.why=()=>{const k=today(),d=ML.dayInfo(S,k),P=d.period,from=d.partial?S.f
 
 /* ---- logging a spend: amount then category ---- */
 let ssh=null; // spend sheet state
-function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:x?.cat||null,more:!!x};
+function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:x?.cat||null,more:!!x,openDay:today()};
   const cats=S.settings.cats;
   openSheet(`<h2>${x?'Edit spend':'Log a spend'}</h2>
     <label class="vh" for="amt">Amount</label><input class="money-in padv" id="amt" inputmode="none" autocomplete="off" value="${x?(x.amount/100).toFixed(2):''}" placeholder="${money(0)}" aria-describedby="amtHint">
     <p class="hint" id="amtHint" role="alert"></p>
     <div class="numpad" role="group" aria-label="Number pad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(n=>`<button data-pad="${n}" aria-label="${n==='⌫'?'Delete':n==='.'?'Point':n}">${n}</button>`).join('')}</div>
     <h3 class="h3">${x?'Category':'Then pick a category to save'}</h3>
-    <div class="catgrid" role="group" aria-label="Category">${cats.map(c=>`<button data-cat="${c[0]}" aria-pressed="${ssh.cat===c[0]}"><span aria-hidden="true">${c[2]}</span><small>${esc(c[1])}</small></button>`).join('')}</div>
+    <div class="catgrid" role="group" aria-label="Category">${cats.map(c=>`<button data-cat="${c[0]}" aria-pressed="${ssh.cat===c[0]}"><span aria-hidden="true">${esc(c[2])}</span><small>${esc(c[1])}</small></button>`).join('')}</div>
     <details class="more" ${x?'open':''}><summary class="link sm">Add a note or change the date</summary>
       <label class="fl" for="spNote">Note</label><input class="field" id="spNote" maxlength="80" value="${esc(x?.note||'')}" placeholder="Where or what">
       <label class="fl" for="spDay">Date</label><input class="field" type="date" id="spDay" value="${x?.day||today()}" max="${today()}"></details>
@@ -78,8 +78,8 @@ function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:
   if(!x&&matchMedia('(pointer: fine)').matches)$('#amt').inputMode='decimal'}
 ACTIONS.spend=()=>spendSheet();
 function saveSpend(){const amount=ML.parseAmount($('#amt').value);
-  if(amount==null){$('#amtHint').textContent='Enter an amount first, like 4.50';$('#amt').focus();return}
-  const day=$('#spDay').value||today();if(day>today()){$('#amtHint').textContent="That date hasn't happened yet";return}
+  if(amount==null){$('#amtHint').textContent=/\d/.test($('#amt').value)&&parseFloat($('#amt').value.replace(/[^\d.]/g,''))>1000000?'That amount is too big (the most is 1,000,000)':'Enter an amount first, like 4.50';$('#amt').focus();return}
+  let day=$('#spDay').value||today();if(!ssh.id&&day===ssh.openDay)day=today();/* sheet left open past midnight */if(day>today()){$('#amtHint').textContent="That date hasn't happened yet";return}
   if(!ssh.cat){$('#amtHint').textContent='Pick a category';return}
   const note=$('#spNote').value.trim().slice(0,80);const before=ML.streak(S,today()).cur;
   if(ssh.id)Object.assign(S.spends.find(s=>s.id===ssh.id),{amount,cat:ssh.cat,note,day});

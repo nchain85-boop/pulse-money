@@ -18,7 +18,7 @@ var ML=(function(){
   // "4.5", "4,50", "£4", "1,234.50" -> pence. Anything else, zero, negative or over £1,000,000 -> null.
   function parseAmount(str){let s=String(str??'').trim().replace(/[£€$\s]/g,'');if(!s)return null;
     if(s.includes(',')&&s.includes('.'))s=s.replace(/,/g,'');else if(/^\d+,\d{1,2}$/.test(s))s=s.replace(',','.');else s=s.replace(/,(?=\d{3}(\D|$))/g,'');
-    if(!/^\d+(\.\d{1,2})?$/.test(s))return null;const p=Math.round(parseFloat(s)*100);return p>0&&p<=100000000?p:null}
+    if(!/^\d+(\.\d{0,2})?$/.test(s))return null;const p=Math.round(parseFloat(s)*100);return p>0&&p<=100000000?p:null}
   function fmt(p,currency='GBP',o={}){return new Intl.NumberFormat('en-GB',{style:'currency',currency,minimumFractionDigits:o.whole?0:2,maximumFractionDigits:o.whole?0:2}).format((o.whole?Math.round(p/100):p/100))}
 
   // Payday in a month: a set date (clamped to the month's end) or the last working day; weekends move back to Friday.
@@ -39,7 +39,10 @@ var ML=(function(){
   const inRange=(k,a,b)=>k>=a&&k<=b;
   function periodPot(s,P){const inc=from=>sum((s.income||[]).filter(i=>inRange(i.day,from,P.end)));
     if(isPartial(s,P))return s.first.balance+inc(s.first.date)-sum(billsDue(s.bills,dayAdd(s.first.date,1),P.end),x=>x.bill.amount);
-    return (s.settings.pay||0)+inc(P.start)-sum(billsDue(s.bills,P.start,P.end),x=>x.bill.amount)-(s.settings.savePlan||0)}
+    // Once payday's saving has been moved, the amount actually moved counts (so changing the plan or deleting the goal later
+    // stays honest); before that, the planned amount is set aside.
+    const saved=(s.savedPeriods||[]).includes(P.start)?sum((s.goals||[]).flatMap(g=>g.moves||[]).filter(m=>m.auto&&inRange(m.day,P.start,P.end))):(s.settings.savePlan||0);
+    return (s.settings.pay||0)+inc(P.start)-sum(billsDue(s.bills,P.start,P.end),x=>x.bill.amount)-saved}
   const spendsIn=(s,a,b)=>(s.spends||[]).filter(x=>inRange(x.day,a,b));
   const movesIn=(s,a,b,auto=false)=>(s.goals||[]).flatMap(g=>g.moves||[]).filter(m=>!!m.auto===auto&&inRange(m.day,a,b));
   function leftBefore(s,k,P=periodFor(k,s.settings.payRule)){const from=fromOf(s,P),y=dayAdd(k,-1);
@@ -53,7 +56,8 @@ var ML=(function(){
   // First day the app was really in use: setup day, else the earliest logged day.
   function startDay(s){if(s.first&&s.first.date)return s.first.date;const ks=[...(s.spends||[]).map(x=>x.day),...Object.keys(s.confirmed||{})].sort();return ks[0]||null}
   const logged=(s,k)=>!!(s.confirmed&&s.confirmed[k])||(s.spends||[]).some(x=>x.day===k);
-  function dayStatus(s,k){const d=dayInfo(s,k);if(d.leftBefore<0)return 'paused';return logged(s,k)&&d.spent+d.moved<=d.allow?'ok':'fail'}
+  // Past days use the money-left snapshot taken that day, so later changes to pay or bills don't rewrite them.
+function dayStatus(s,k){const d=dayInfo(s,k),lb=s.lb&&s.lb[k]!=null?s.lb[k]:d.leftBefore;if(lb<0)return 'paused';return logged(s,k)&&d.spent+d.moved<=d.allow?'ok':'fail'}
   const weekOf=k=>dayAdd(k,-((dow(k)+6)%7)); // Monday of k's week
   // Days within the allowance, counted back from today. Days when the period was already overspent are skipped
   // (paused). One freeze per Monday–Sunday week covers a single failed or missed day between two counted days.
