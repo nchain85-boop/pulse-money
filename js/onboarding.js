@@ -23,7 +23,7 @@ function rOb(){const w=$('#obw');let body='',foot=`<button class="btn wide" data
     foot=`<button class="btn wide" data-obnext>Get started</button>`;
   }else if(ob.step===1){
     body=`<div class="step"><h2>What's your take-home pay each month?</h2><p class="lead">What actually lands in your account, after tax.</p>
-      <div class="obq">${moneyField('obPay',ob.pay,`Monthly pay (${cs})`)}</div>`;
+      <div class="obq"><label>Currency<select class="field" id="obCur">${ML.CURRENCIES.map(([k,l])=>`<option value="${k}" ${S.settings.currency===k?'selected':''}>${esc(l)} (${k})</option>`).join('')}</select></label>${moneyField('obPay',ob.pay,`Monthly pay (${cs})`)}</div>`;
   }else if(ob.step===2){const r=ob.rule;
     body=`<div class="step"><h2>When are you paid?</h2><p class="lead">If payday falls on a weekend, we count it as the Friday before.</p>
       <div class="chips" role="group" aria-label="Payday type"><button class="chip ${r.type==='date'?'on':''}" data-rule="date" aria-pressed="${r.type==='date'}">On a date</button><button class="chip ${r.type==='last'?'on':''}" data-rule="last" aria-pressed="${r.type==='last'}">Last working day</button></div>
@@ -60,7 +60,7 @@ function obRead(){
   if(ob.step===4){const v=$('#obBal').value.trim();const p=v===''||/^[£€$]?0+([.,]0+)?$/.test(v)?0:ML.parseAmount(v);if(p==null){ob.hint='Enter how much you have, like 420 or 420.50';return false}ob.balance=p}
   if(ob.step===5){const v=$('#obSave').value.trim();const p=v===''||/^[£€$]?0+([.,]0+)?$/.test(v)?0:ML.parseAmount(v);if(p==null){ob.hint='Enter an amount, or 0 to skip';return false}ob.savePlan=p;ob.goalName=$('#obGoal').value.trim()||'Savings'}
   return true}
-function obFinish(){const theme=S.settings.theme;S=fresh();S.settings.theme=theme;
+function obFinish(){const theme=S.settings.theme,currency=S.settings.currency;S=fresh();Object.assign(S.settings,{theme,currency});
   Object.assign(S.settings,{pay:ob.pay,payRule:ob.rule,savePlan:ob.savePlan});S.bills=ob.bills.map(b=>({id:uid(),name:b.name||'Bill',amount:b.amount,day:b.day}));
   if(ob.savePlan>0){const g={id:uid(),name:ob.goalName,target:0,date:null,emoji:'🐷',moves:[]};S.goals.push(g);S.settings.saveGoal=g.id}
   S.first={date:today(),balance:ob.balance??0};S.onboarded=true;save();closeOb();go('today');toast("All set. Here's today's amount.")}
@@ -76,7 +76,7 @@ $('#ob').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.bf){const bl=ob.bills[+t.dataset.i];if(t.dataset.bf==='name')bl.name=t.value.slice(0,40);else if(t.dataset.bf==='amount')bl.amount=ML.parseAmount(t.value);else bl.day=parseInt(t.value,10)||0}
   if(t.id==='obBal'){ob.balTouched=true;const p=ML.parseAmount(t.value);if(p!=null){ob.balance=p;$('#obBalNote').innerHTML=balNote(obBillsLeft(),ML.periodFor(today(),ob.rule))}}
   if(t.id==='obDay'){ob.rule={type:'date',day:+t.value};rOb()}});
-$('#ob').addEventListener('change',e=>{if(e.target.id==='obDay'){ob.rule={type:'date',day:+e.target.value};rOb()}});
+$('#ob').addEventListener('change',e=>{if(e.target.id==='obCur'){S.settings.currency=e.target.value;const v=$('#obPay').value;rOb();$('#obPay').value=v;return}if(e.target.id==='obDay'){ob.rule={type:'date',day:+e.target.value};rOb()}});
 $('#ob').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#ob [data-obnext],#ob [data-obdone]')?.click()}});
 // Open setup on the first real start (sample data waits for Start fresh).
 function boot(){if(!S.onboarded&&!S.demo)openOb()}

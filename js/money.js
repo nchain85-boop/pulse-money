@@ -16,10 +16,15 @@ var ML=(function(){
     ['fun','Fun','🎉'],['health','Health','💊'],['home','Home','🏠'],['other','Other','✨']];
 
   // "4.5", "4,50", "£4", "1,234.50" -> pence. Anything else, zero, negative or over £1,000,000 -> null.
-  function parseAmount(str){let s=String(str??'').trim().replace(/[£€$\s]/g,'');if(!s)return null;
+  function parseAmount(str){let s=String(str??'').trim().replace(/[^\d.,-]/g,'');if(!s)return null;
     if(s.includes(',')&&s.includes('.'))s=s.replace(/,/g,'');else if(/^\d+,\d{1,2}$/.test(s))s=s.replace(',','.');else s=s.replace(/,(?=\d{3}(\D|$))/g,'');
     if(!/^\d+(\.\d{0,2})?$/.test(s))return null;const p=Math.round(parseFloat(s)*100);return p>0&&p<=100000000?p:null}
-  function fmt(p,currency='GBP',o={}){return new Intl.NumberFormat('en-GB',{style:'currency',currency,minimumFractionDigits:o.whole?0:2,maximumFractionDigits:o.whole?0:2}).format((o.whole?Math.round(p/100):p/100))}
+  // Display only: amounts are stored the same whatever the currency. Currencies without minor units (yen) show none.
+  const CURRENCIES=[['GBP','£ Pound sterling'],['EUR','€ Euro'],['USD','$ US dollar'],['CNY','¥ Chinese yuan (RMB)'],['JPY','¥ Japanese yen'],['INR','₹ Indian rupee'],
+    ['CAD','$ Canadian dollar'],['AUD','$ Australian dollar'],['NZD','$ New Zealand dollar'],['HKD','$ Hong Kong dollar'],['SGD','$ Singapore dollar'],['CHF','Swiss franc'],
+    ['ZAR','R South African rand'],['NGN','₦ Nigerian naira'],['PLN','zł Polish złoty'],['AED','UAE dirham']];
+  function fmt(p,currency='GBP',o={}){const f={style:'currency',currency,currencyDisplay:'narrowSymbol'};if(o.whole){f.minimumFractionDigits=0;f.maximumFractionDigits=0}
+    return new Intl.NumberFormat('en-GB',f).format(o.whole?Math.round(p/100):p/100)}
 
   // Payday in a month: a set date (clamped to the month's end) or the last working day; weekends move back to Friday.
   function paydayIn(y,m0,rule){let d=rule&&rule.type==='last'?dim(y,m0):Math.min(Math.max(1,(rule&&rule.day)||1),dim(y,m0));
@@ -99,7 +104,7 @@ function dayStatus(s,k){const d=dayInfo(s,k),lb=s.lb&&s.lb[k]!=null?s.lb[k]:d.le
       goal:(s.goals||[]).some(g=>g.target>0&&goalBalance(g)>=g.target),log10:(s.spends||[]).length>=10,recap:!!s.recapSeen,backup:!!s.lastBackup};
     BADGES.forEach(b=>{if(t[b.id]&&!have.has(b.id))got.push(b.id)});return got}
 
-  return {DEFAULT_CATS,parseAmount,fmt,paydayIn,periodFor,billsDue,periodPot,leftBefore,dayInfo,streak,dayStatus,startDay,byCategory,recap,patterns,
+  return {CURRENCIES,DEFAULT_CATS,parseAmount,fmt,paydayIn,periodFor,billsDue,periodPot,leftBefore,dayInfo,streak,dayStatus,startDay,byCategory,recap,patterns,
     BADGES,newBadges,goalBalance,catName,dayAdd,dayDiff,dow,key,parse}
 })();
 if(typeof module!=='undefined')module.exports=ML;

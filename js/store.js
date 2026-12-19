@@ -2,7 +2,7 @@
    Everything lives on this phone in localStorage under pulse-money.v1. Pulse (pulse.v1) and Pulse Rest (pulse-rest.v1)
    share this site; never touch their keys. migrate() checks every field, because a backup file can come from anyone. */
 const KEY='pulse-money.v1';
-const CURRENCIES=['GBP','EUR','USD'];
+const CURRENCIES=ML.CURRENCIES.map(c=>c[0]);
 function fresh(){return {v:1,demo:false,onboarded:false,
   settings:{pay:0,payRule:{type:'date',day:25},savePlan:0,saveGoal:null,currency:'GBP',theme:'system',haptics:true,cats:ML.DEFAULT_CATS.map(c=>[...c])},
   first:null,bills:[],spends:[],income:[],goals:[],allow:{},lb:{},confirmed:{},badges:[],lastBackup:null,backupNag:null,supportShown:null,recapSeen:null,savedPeriods:[]}}

@@ -13,7 +13,7 @@ function rYou(){const t=S.settings,earned=new Set(S.badges);
   <div class="card"><h2>Bills</h2>${S.bills.length?`<ul class="rows">${[...S.bills].sort((a,b)=>a.day-b.day).map(b=>`<li><button class="rowb" data-bill="${b.id}"><span class="em" aria-hidden="true">🧾</span><span class="tx"><b>${esc(b.name)}</b><small>Day ${b.day}</small></span><span class="am">${money(b.amount)}</span></button></li>`).join('')}</ul>
     <p class="muted">${money(S.bills.reduce((s,b)=>s+b.amount,0))} a month in total.</p>`:'<p class="muted">No bills yet.</p>'}<button class="btn ghost" data-act="newBill">${icon.plus} Add a bill</button></div>
   <div class="card"><h2>Categories</h2><p class="muted">${t.cats.map(c=>`${esc(c[2])} ${esc(c[1])}`).join(' · ')}</p><button class="btn ghost" data-act="catSheet">Add a category</button></div>
-  <div class="card"><h2>Currency</h2><div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Currency">${[['GBP','£ Pound'],['EUR','€ Euro'],['USD','$ Dollar']].map(([k,l])=>`<button data-cur="${k}" aria-pressed="${t.currency===k}" class="${t.currency===k?'on':''}">${l}</button>`).join('')}</div><p class="muted">Changes how amounts are shown, not the amounts.</p></div>
+  <div class="card"><h2>Currency</h2><label class="vh" for="curPick">Currency</label><select class="field" id="curPick">${ML.CURRENCIES.map(([k,l])=>`<option value="${k}" ${t.currency===k?'selected':''}>${esc(l)} (${k})</option>`).join('')}</select><p class="muted">Changes how amounts are shown, not the amounts.</p></div>
   <div class="card"><h2>Appearance</h2><div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Theme">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-theme-pick="${k}" aria-pressed="${t.theme===k}" class="${t.theme===k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h2>Badges</h2><div class="badges">${ML.BADGES.map(b=>{const got=earned.has(b.id);return `<div class="badge ${got?'got':''}"><span class="bi" aria-hidden="true">${got?icon.trophy:icon.lock}</span><b>${esc(b.name)}</b><small>${got?'Earned':esc(b.how)}</small></div>`}).join('')}</div></div>
   <div class="card"><h2>Backup</h2><p class="muted">${S.lastBackup?`Last saved ${fmtDayLong(S.lastBackup)}.`:'No backup saved yet.'}</p><div class="g2"><button class="btn ghost" data-act="backup">Save a backup</button><button class="btn ghost" data-act="restore">Restore</button></div><button class="link" data-act="backupText">Copy backup as text instead</button></div>
@@ -75,11 +75,10 @@ function restoreText(txt){let o;try{o=kitReadBackup(txt,APP_ID)}catch(e){
   ask('Restore this backup? It replaces everything currently stored in Pulse Money on this phone.',()=>{const prev=JSON.stringify(S);
     S=migrate(o);S.demo=false;S.onboarded=true;save();applyTheme();render();toast('Backup restored',()=>{S=JSON.parse(prev);save();applyTheme();render()})},'Restore',{safe:true,title:'Restore backup?'});
   return {ok:true}}
-document.addEventListener('change',e=>{if(e.target.id==='restoreFile'){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target.id==='curPick'){S.settings.currency=e.target.value;save();render();toast('Currency changed');return}if(e.target.id==='restoreFile'){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);e.target.value=''}});
 
 document.addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-pick]');if(th){S.settings.theme=th.dataset.themePick;save();applyTheme();render();return}
-  const cu=e.target.closest('[data-cur]');if(cu){S.settings.currency=cu.dataset.cur;save();render();return}
   const bl=e.target.closest('[data-bill]');if(bl){billSheet(bl.dataset.bill);return}
   const pr=e.target.closest('[data-prule]');if(pr&&psh){psh.rule=pr.dataset.prule==='last'?{type:'last'}:{type:'date',day:+$('#pDay').value||25};
     $$('#sheet [data-prule]').forEach(b=>{const on=b===pr;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});$('#pDay').disabled=psh.rule.type==='last';markDirty()}
