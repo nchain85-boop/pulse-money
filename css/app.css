@@ -65,10 +65,10 @@ nav.tabs .in{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* goals */
 .pots{display:grid;gap:12px}
 .pot{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;width:100%;text-align:left}
-.mini{width:72px;height:72px;position:relative}
-.mini svg{width:100%;height:100%;transform:rotate(-90deg)}
-.mini .tr{fill:none;stroke:var(--well);stroke-width:9}.mini .fg{fill:none;stroke:var(--hot);stroke-width:9;stroke-linecap:round}
-.mini .e{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.gring{width:72px;height:72px;position:relative;flex:none}
+.gring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gring .tr{fill:none;stroke:var(--well);stroke-width:9}.gring .fg{fill:none;stroke:var(--hot);stroke-width:9;stroke-linecap:round}
+.gring .e{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
 .pot b{font:700 18px Outfit}.pot small{color:var(--mute);display:block}
 .strip{display:grid;gap:8px}
 .bar{height:10px;border-radius:6px;background:var(--well);overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);border-radius:6px}
@@ -110,3 +110,5 @@ nav.tabs .in{grid-template-columns:repeat(4,minmax(0,1fr))}
 .nudge{border:2px solid var(--hot)}
 textarea.field{font:14px/1.4 ui-monospace,monospace}
 .tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.leftover svg{width:20px;height:20px;flex:none}
+.btn svg{width:20px;height:20px;flex:none}.btn:has(svg){display:flex;gap:8px;align-items:center;justify-content:center}

@@ -2,12 +2,12 @@
    Adding money takes it from what's left this pay period; taking it out puts it back. Automatic monthly saving
    shows here as "Payday saving". */
 const EMOJIS=['🎯','🏖️','☂️','🐷','🚗','🎁','🏠','🎓','💍','🐶'];
-const miniRing=(f,e)=>{const r=30,c=2*Math.PI*r;return `<div class="mini" aria-hidden="true"><svg viewBox="0 0 72 72"><circle class="tr" cx="36" cy="36" r="${r}"/><circle class="fg" cx="36" cy="36" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,f)))}"/></svg><span class="e">${esc(e)}</span></div>`};
+const miniRing=(f,e)=>{const r=30,c=2*Math.PI*r;return `<div class="gring" aria-hidden="true"><svg viewBox="0 0 72 72"><circle class="tr" cx="36" cy="36" r="${r}"/><circle class="fg" cx="36" cy="36" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,f)))}"/></svg><span class="e">${esc(e)}</span></div>`};
 function weeklyToGo(g){if(!g.target||!g.date)return null;const left=g.target-ML.goalBalance(g),weeks=Math.max(1,Math.ceil(ML.dayDiff(g.date,today())/7));return left>0&&g.date>today()?Math.ceil(left/weeks/100)*100:null}
 function rGoals(){const total=S.goals.reduce((t,g)=>t+ML.goalBalance(g),0);
   return `<div class="card"><p class="muted">Saved across your goals</p><p class="big">${money(total)}</p>${S.settings.savePlan?`<p class="muted">Plus ${money(S.settings.savePlan)} goes in automatically every payday.</p>`:''}</div>
   ${S.goals.length?`<div class="card"><div class="pots">${S.goals.map(g=>{const b=ML.goalBalance(g),w=weeklyToGo(g);
-    return `<button class="pot" data-goal="${g.id}" aria-label="${esc(g.name)}: ${money(b)}${g.target?' of '+money(g.target):''}. Open">${miniRing(g.target?b/g.target:0,g.emoji)}<span><b>${esc(g.name)}</b><small>${money(b)}${g.target?` of ${money(g.target,{whole:true})}`:''}</small>${w?`<small>${money(w,{whole:true})} a week gets you there</small>`:''}${g.target&&b>=g.target?'<small>Reached 🎉</small>':''}</span></button>`}).join('')}</div></div>`
+    return `<button class="pot" data-goal="${g.id}">${miniRing(g.target?b/g.target:0,g.emoji)}<span><b>${esc(g.name)}</b><small>${money(b)}${g.target?` of ${money(g.target,{whole:true})}`:''}</small>${w?`<small>${money(w,{whole:true})} a week gets you there</small>`:''}${g.target&&b>=g.target?'<small>Reached 🎉</small>':''}</span></button>`}).join('')}</div></div>`
   :`<div class="card"><h2>No goals yet</h2><p class="muted">A holiday, a rainy-day fund, something you've been wanting. Give your spare money somewhere to go.</p></div>`}
   <button class="btn wide" data-act="newGoal">${icon.plus} New goal</button>`}
 

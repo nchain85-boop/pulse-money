@@ -27,10 +27,10 @@ function ringCard(d){const k=today(),toPay=ML.dayDiff(d.period.next,k);let line=
     ${line}<button class="link sm" data-act="why">How is this worked out?</button></div>`}
 
 function todayList(k){const sp=S.spends.filter(x=>x.day===k).sort((a,b)=>a.t<b.t?1:-1),inc=S.income.filter(x=>x.day===k);
-  const rows=[...inc.map(x=>`<li><button class="rowb" data-income="${x.id}" aria-label="Income ${esc(x.note||'')} ${money(x.amount)}. Edit"><span class="em" aria-hidden="true">💷</span><span class="tx"><b>${esc(x.note||'Extra income')}</b><small>Income</small></span><span class="am in">+${money(x.amount)}</span></button></li>`),
-    ...sp.map(x=>{const c=catOf(x.cat);return `<li><button class="rowb" data-spend="${x.id}" aria-label="${esc(c[1])} ${money(x.amount)}${x.note?', '+esc(x.note):''}. Edit"><span class="em" aria-hidden="true">${c[2]}</span><span class="tx"><b>${esc(c[1])}</b>${x.note?`<small>${esc(x.note)}</small>`:`<small>${clockOf(x.t)}</small>`}</span><span class="am">${money(x.amount)}</span></button></li>`})];
+  const rows=[...inc.map(x=>`<li><button class="rowb" data-income="${x.id}"><span class="em" aria-hidden="true">💷</span><span class="tx"><b>${esc(x.note||'Extra income')}</b><small>Income</small></span><span class="am in">+${money(x.amount)}</span></button></li>`),
+    ...sp.map(x=>{const c=catOf(x.cat);return `<li><button class="rowb" data-spend="${x.id}"><span class="em" aria-hidden="true">${c[2]}</span><span class="tx"><b>${esc(c[1])}</b>${x.note?`<small>${esc(x.note)}</small>`:`<small>${clockOf(x.t)}</small>`}</span><span class="am">${money(x.amount)}</span></button></li>`})];
   let foot='';if(!sp.length)foot=S.confirmed[k]?`<p class="muted center">No-spend day ✓</p>`:`<button class="btn ghost wide" data-act="noSpend">No spends today</button>`;
-  return `<div class="card"><h2>Today</h2>${rows.length?`<ul class="rows">${rows.join('')}</ul>`:'<p class="muted">Nothing logged yet today.</p>'}${foot}</div>`}
+  return `<div class="card"><h2>Spent today</h2>${rows.length?`<ul class="rows">${rows.join('')}</ul>`:'<p class="muted">Nothing logged yet today.</p>'}${foot}</div>`}
 
 function billsCard(k){const due=ML.billsDue(S.bills,k,ML.dayAdd(k,6));if(!due.length)return '';
   return `<div class="card"><h2>Bills coming up</h2><ul class="rows">${due.map(({bill,due})=>`<li><div class="rowb"><span class="em" aria-hidden="true">🧾</span><span class="tx"><b>${esc(bill.name)}</b><small>${due===k?'Today':fmtShort(due)}</small></span><span class="am">${money(bill.amount)}</span></div></li>`).join('')}</ul>
