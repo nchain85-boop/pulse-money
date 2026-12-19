@@ -37,5 +37,15 @@ test('a backup round-trips and currency switches to euro',()=>withPage({now:'202
   await page.evaluate(()=>{S.spends=[];save()});
   await page.click('[data-act=restore]');await page.fill('#restoreTxt',txt);await page.click('[data-act=doRestore]');await page.click('#askYes');await page.waitForTimeout(150);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before);
-  await page.click('[data-cur=EUR]');assert.match(await page.locator('#v-you').innerText(),/€2,000\.00/);
+  await page.selectOption('#curPick','EUR');await page.waitForTimeout(100);assert.match(await page.locator('#v-you').innerText(),/€2,000\.00/);
+}));
+
+test('currency can be yuan (RMB), picked in setup or in You',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
+  await load(page,base,{v:1,onboarded:false,demo:false});
+  await page.click('#ob [data-obnext]');await page.selectOption('#obCur','CNY');
+  assert.match(await page.locator('#ob').innerText(),/Monthly pay \(¥\)/);
+  await page.fill('#obPay','8000');await page.click('#ob [data-obnext]');
+  assert.equal(await page.evaluate(()=>S.settings.currency),'CNY');
+  await load(page,base,st());await page.click('#tabs [data-tab=you]');await page.selectOption('#curPick','JPY');await page.waitForTimeout(100);
+  assert.match(await page.locator('#v-you').innerText(),/¥2,000(?!\.)/);
 }));

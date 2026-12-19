@@ -133,3 +133,9 @@ test('final: savings actually moved this period are what come off the pot',()=>{
 });
 
 test('final: a trailing point from the number pad is fine',()=>{assert.equal(ML.parseAmount('4.'),400)});
+
+test('more currencies: yuan, yen and others format and parse',()=>{
+  assert.ok(ML.CURRENCIES.some(c=>c[0]==='CNY'&&/RMB/.test(c[1])));
+  assert.equal(ML.fmt(2340,'CNY'),'¥23.40');assert.equal(ML.fmt(120000,'JPY'),'¥1,200');assert.equal(ML.fmt(2340,'USD'),'$23.40');
+  assert.equal(ML.parseAmount('¥120'),12000);assert.equal(ML.parseAmount('₹99.5'),9950);assert.equal(ML.parseAmount('-3'),null);
+});
