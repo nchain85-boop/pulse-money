@@ -109,3 +109,4 @@ nav.tabs .in{grid-template-columns:repeat(4,minmax(0,1fr))}
 .about a,.family a{color:var(--hott)}
 .nudge{border:2px solid var(--hot)}
 textarea.field{font:14px/1.4 ui-monospace,monospace}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
