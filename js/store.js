@@ -35,6 +35,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const today=()=>dkey();
 const cur=()=>S.settings.currency;
 const money=(p,o)=>ML.fmt(p,cur(),o);
+// Typed amount -> pence in the chosen currency (yen rounds to whole yen); o.zero allows 0. And pence -> edit-box text.
+const amt=(v,o={})=>ML.parseAmount(v,{decimals:ML.minor(cur()),...o});
+const amtIn=p=>ML.toInput(p,cur());
 const catOf=id=>S.settings.cats.find(c=>c[0]===id)||['other','Other','✨'];
 
 /* Sample data: six weeks ending today, paid on the last working day, so every screen has something to show.

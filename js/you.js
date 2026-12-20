@@ -26,14 +26,14 @@ function rYou(){const t=S.settings,earned=new Set(S.badges);
 /* ---- pay and saving ---- */
 let psh=null;
 function paySheet(){const t=S.settings;psh={rule:{...t.payRule}};
-  openSheet(`<h2>Pay and saving</h2><label class="fl" for="pPay">Monthly take-home pay</label><input class="money-in" id="pPay" inputmode="decimal" value="${(t.pay/100).toFixed(2)}">
+  openSheet(`<h2>Pay and saving</h2><label class="fl" for="pPay">Monthly take-home pay</label><input class="money-in" id="pPay" inputmode="decimal" value="${amtIn(t.pay)}">
     <h3 class="h3">Payday</h3><div class="chips" role="group" aria-label="Payday type"><button class="chip ${psh.rule.type==='date'?'on':''}" data-prule="date" aria-pressed="${psh.rule.type==='date'}">On a date</button><button class="chip ${psh.rule.type==='last'?'on':''}" data-prule="last" aria-pressed="${psh.rule.type==='last'}">Last working day</button></div>
     <label class="fl" for="pDay">Day of the month</label><select class="field" id="pDay" ${psh.rule.type==='last'?'disabled':''}>${Array.from({length:31},(_,i)=>`<option ${psh.rule.day===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
-    <label class="fl" for="pSave">Save each month (0 for none)</label><input class="money-in" id="pSave" inputmode="decimal" value="${(t.savePlan/100).toFixed(2)}">
+    <label class="fl" for="pSave">Save each month (0 for none)</label><input class="money-in" id="pSave" inputmode="decimal" value="${amtIn(t.savePlan)}">
     <p class="hint" id="pHint" role="alert"></p><button class="btn wide" data-act="savePay">Save</button>`,{guard:true})}
 ACTIONS.paySheet=paySheet;
-const zeroOk=v=>/^[£€$]?\s*0*([.,]0*)?$/.test(v.trim())?0:ML.parseAmount(v);
-ACTIONS.savePay=()=>{const pay=ML.parseAmount($('#pPay').value),sp=zeroOk($('#pSave').value);
+const zeroOk=v=>v.trim()===''?0:amt(v,{zero:true});
+ACTIONS.savePay=()=>{const pay=amt($('#pPay').value),sp=zeroOk($('#pSave').value);
   if(pay==null){$('#pHint').textContent='Enter your monthly pay, like 1850';return}if(sp==null){$('#pHint').textContent='Check the saving amount';return}
   const rule=psh.rule.type==='last'?{type:'last'}:{type:'date',day:+$('#pDay').value};
   Object.assign(S.settings,{pay,payRule:rule,savePlan:sp});closeSheet();invalidateToday();render();toast('Saved. Today\'s amount is updated.')};
@@ -42,11 +42,11 @@ ACTIONS.savePay=()=>{const pay=ML.parseAmount($('#pPay').value),sp=zeroOk($('#pS
 let bsh=null;
 function billSheet(id){const b=id?S.bills.find(x=>x.id===id):null;bsh={id};
   openSheet(`<h2>${b?'Edit bill':'Add a bill'}</h2><label class="fl" for="bName">Name</label><input class="field" id="bName" maxlength="40" value="${esc(b?.name||'')}" placeholder="Phone">
-    <label class="fl" for="bAmt">Amount each month</label><input class="money-in" id="bAmt" inputmode="decimal" value="${b?(b.amount/100).toFixed(2):''}" placeholder="0.00">
+    <label class="fl" for="bAmt">Amount each month</label><input class="money-in" id="bAmt" inputmode="decimal" value="${b?amtIn(b.amount):''}" placeholder="0.00">
     <label class="fl" for="bDay">Day of the month it goes out</label><select class="field" id="bDay">${Array.from({length:31},(_,i)=>`<option ${(b?.day||1)===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
     <p class="hint" id="bHint" role="alert"></p>${b?'<div class="g2"><button class="btn" data-act="saveBill">Save</button><button class="btn ghost" data-act="delBill">Delete</button></div>':'<button class="btn wide" data-act="saveBill">Add bill</button>'}`,{guard:true,focus:'#bName'})}
 ACTIONS.newBill=()=>billSheet();
-ACTIONS.saveBill=()=>{const name=$('#bName').value.trim()||'Bill',amount=ML.parseAmount($('#bAmt').value),day=+$('#bDay').value;
+ACTIONS.saveBill=()=>{const name=$('#bName').value.trim()||'Bill',amount=amt($('#bAmt').value),day=+$('#bDay').value;
   if(amount==null){$('#bHint').textContent='Enter the amount, like 18.50';return}
   if(bsh.id)Object.assign(S.bills.find(x=>x.id===bsh.id),{name,amount,day});else S.bills.push({id:uid(),name,amount,day});
   closeSheet();invalidateToday();render();toast('Bill saved')};

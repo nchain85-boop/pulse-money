@@ -66,7 +66,7 @@ let ssh=null; // spend sheet state
 function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:x?.cat||null,more:!!x,openDay:today()};
   const cats=S.settings.cats;
   openSheet(`<h2>${x?'Edit spend':'Log a spend'}</h2>
-    <label class="vh" for="amt">Amount</label><input class="money-in padv" id="amt" inputmode="none" autocomplete="off" value="${x?(x.amount/100).toFixed(2):''}" placeholder="${money(0)}" aria-describedby="amtHint">
+    <label class="vh" for="amt">Amount</label><input class="money-in padv" id="amt" inputmode="none" autocomplete="off" value="${x?amtIn(x.amount):''}" placeholder="${money(0)}" aria-describedby="amtHint">
     <p class="hint" id="amtHint" role="alert"></p>
     <div class="numpad" role="group" aria-label="Number pad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(n=>`<button data-pad="${n}" aria-label="${n==='⌫'?'Delete':n==='.'?'Point':n}">${n}</button>`).join('')}</div>
     <h3 class="h3">${x?'Category':'Then pick a category to save'}</h3>
@@ -77,7 +77,7 @@ function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:
     ${x?`<div class="g2"><button class="btn" data-act="saveSpend">Save</button><button class="btn ghost" data-act="delSpend">Delete</button></div>`:''}`,{guard:!!x,label:'Log a spend'});
   if(!x&&matchMedia('(pointer: fine)').matches)$('#amt').inputMode='decimal'}
 ACTIONS.spend=()=>spendSheet();
-function saveSpend(){const amount=ML.parseAmount($('#amt').value);
+function saveSpend(){const amount=amt($('#amt').value);
   if(amount==null){$('#amtHint').textContent=/\d/.test($('#amt').value)&&parseFloat($('#amt').value.replace(/[^\d.]/g,''))>1000000?'That amount is too big (the most is 1,000,000)':'Enter an amount first, like 4.50';$('#amt').focus();return}
   let day=$('#spDay').value||today();if(!ssh.id&&day===ssh.openDay)day=today();/* sheet left open past midnight */if(day>today()){$('#amtHint').textContent="That date hasn't happened yet";return}
   if(!ssh.cat){$('#amtHint').textContent='Pick a category';return}
@@ -93,12 +93,12 @@ ACTIONS.delSpend=()=>{const i=S.spends.findIndex(s=>s.id===ssh.id);if(i<0)return
 let ish=null;
 function incomeSheet(id){const x=id?S.income.find(s=>s.id===id):null;ish={id};
   openSheet(`<h2>${x?'Edit income':'Add income'}</h2><p class="muted">Extra money this pay period: overtime, a gift, a refund. It's added to what you can spend until payday.</p>
-    <label class="fl" for="incAmt">Amount</label><input class="money-in" id="incAmt" inputmode="decimal" value="${x?(x.amount/100).toFixed(2):''}" placeholder="0.00">
+    <label class="fl" for="incAmt">Amount</label><input class="money-in" id="incAmt" inputmode="decimal" value="${x?amtIn(x.amount):''}" placeholder="0.00">
     <label class="fl" for="incNote">What was it?</label><input class="field" id="incNote" maxlength="60" value="${esc(x?.note||'')}" placeholder="Overtime">
     <p class="hint" id="incHint" role="alert"></p>
     ${x?'<div class="g2"><button class="btn" data-act="saveIncome">Save</button><button class="btn ghost" data-act="delIncome">Delete</button></div>':'<button class="btn wide" data-act="saveIncome">Add</button>'}`,{guard:true,focus:'#incAmt'})}
 ACTIONS.income=()=>incomeSheet();
-ACTIONS.saveIncome=()=>{const amount=ML.parseAmount($('#incAmt').value);if(amount==null){$('#incHint').textContent='Enter an amount, like 50';return}
+ACTIONS.saveIncome=()=>{const amount=amt($('#incAmt').value);if(amount==null){$('#incHint').textContent='Enter an amount, like 50';return}
   const note=$('#incNote').value.trim();if(ish.id)Object.assign(S.income.find(x=>x.id===ish.id),{amount,note});else S.income.push({id:uid(),day:today(),amount,note});
   closeSheet();invalidateToday();save();render();toast('Income added')};
 ACTIONS.delIncome=()=>{const i=S.income.findIndex(x=>x.id===ish.id);const [it]=S.income.splice(i,1);closeSheet();invalidateToday();render();

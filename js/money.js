@@ -15,16 +15,26 @@ var ML=(function(){
   const DEFAULT_CATS=[['groceries','Groceries','🛒'],['eating','Eating out','🍽️'],['transport','Transport','🚌'],['shopping','Shopping','🛍️'],
     ['fun','Fun','🎉'],['health','Health','💊'],['home','Home','🏠'],['other','Other','✨']];
 
-  // "4.5", "4,50", "£4", "1,234.50" -> pence. Anything else, zero, negative or over £1,000,000 -> null.
-  function parseAmount(str){let s=String(str??'').trim().replace(/[^\d.,-]/g,'');if(!s)return null;
+  // "4.5", "4,50", "£4", "₹ 1,234.50", "Rs.99", "12 USD" -> pence. A currency sign or code may sit before or after the number;
+  // any other letter, zero (unless o.zero), negative or over 1,000,000 -> null. o.decimals 0 (yen) rounds to whole units.
+  function parseAmount(str,o={}){const m=String(str??'').trim().match(/^([^\d\s.,-]{1,4}\.?)?\s*([\d][\d.,\s]*|[.,]\d+)\s*([^\d\s.,-]{1,4})?$/);if(!m)return null;
+    let s=m[2].replace(/\s/g,'');
     if(s.includes(',')&&s.includes('.'))s=s.replace(/,/g,'');else if(/^\d+,\d{1,2}$/.test(s))s=s.replace(',','.');else s=s.replace(/,(?=\d{3}(\D|$))/g,'');
-    if(!/^\d+(\.\d{0,2})?$/.test(s))return null;const p=Math.round(parseFloat(s)*100);return p>0&&p<=100000000?p:null}
+    if(!/^\d*(\.\d{0,2})?$/.test(s)||!/\d/.test(s))return null;let p=Math.round(parseFloat(s)*100);if(o.decimals===0)p=Math.round(p/100)*100;
+    return (p>0||(o.zero&&p===0))&&p<=100000000?p:null}
   // Display only: amounts are stored the same whatever the currency. Currencies without minor units (yen) show none.
   const CURRENCIES=[['GBP','£ Pound sterling'],['EUR','€ Euro'],['USD','$ US dollar'],['CNY','¥ Chinese yuan (RMB)'],['JPY','¥ Japanese yen'],['INR','₹ Indian rupee'],
     ['CAD','$ Canadian dollar'],['AUD','$ Australian dollar'],['NZD','$ New Zealand dollar'],['HKD','$ Hong Kong dollar'],['SGD','$ Singapore dollar'],['CHF','Swiss franc'],
     ['ZAR','R South African rand'],['NGN','₦ Nigerian naira'],['PLN','zł Polish złoty'],['AED','UAE dirham']];
-  function fmt(p,currency='GBP',o={}){const f={style:'currency',currency,currencyDisplay:'narrowSymbol'};if(o.whole){f.minimumFractionDigits=0;f.maximumFractionDigits=0}
-    return new Intl.NumberFormat('en-GB',f).format(o.whole?Math.round(p/100):p/100)}
+  // Formatters are cached; 'narrowSymbol' (A$ -> $) isn't known to Safari before 14.1, so fall back to 'symbol'.
+  const NF={};
+  function nf(currency,whole){const k=currency+(whole?'w':'');if(NF[k])return NF[k];const f={style:'currency',currency};if(whole){f.minimumFractionDigits=0;f.maximumFractionDigits=0}
+    try{NF[k]=new Intl.NumberFormat('en-GB',{...f,currencyDisplay:'narrowSymbol'})}catch(e){NF[k]=new Intl.NumberFormat('en-GB',f)}return NF[k]}
+  function fmt(p,currency='GBP',o={}){return nf(currency,o.whole).format(o.whole?Math.round(p/100):p/100)}
+  // Digits after the point the currency uses: 2 for most, 0 for yen.
+  const minor=currency=>nf(currency).resolvedOptions().maximumFractionDigits;
+  // Pence -> text for an edit box, in the currency's own digits ("1200", "4.50").
+  const toInput=(p,currency='GBP')=>p==null?'':(p/100).toFixed(minor(currency));
 
   // Payday in a month: a set date (clamped to the month's end) or the last working day; weekends move back to Friday.
   function paydayIn(y,m0,rule){let d=rule&&rule.type==='last'?dim(y,m0):Math.min(Math.max(1,(rule&&rule.day)||1),dim(y,m0));
@@ -104,7 +114,7 @@ function dayStatus(s,k){const d=dayInfo(s,k),lb=s.lb&&s.lb[k]!=null?s.lb[k]:d.le
       goal:(s.goals||[]).some(g=>g.target>0&&goalBalance(g)>=g.target),log10:(s.spends||[]).length>=10,recap:!!s.recapSeen,backup:!!s.lastBackup};
     BADGES.forEach(b=>{if(t[b.id]&&!have.has(b.id))got.push(b.id)});return got}
 
-  return {CURRENCIES,DEFAULT_CATS,parseAmount,fmt,paydayIn,periodFor,billsDue,periodPot,leftBefore,dayInfo,streak,dayStatus,startDay,byCategory,recap,patterns,
+  return {CURRENCIES,DEFAULT_CATS,parseAmount,fmt,minor,toInput,paydayIn,periodFor,billsDue,periodPot,leftBefore,dayInfo,streak,dayStatus,startDay,byCategory,recap,patterns,
     BADGES,newBadges,goalBalance,catName,dayAdd,dayDiff,dow,key,parse}
 })();
 if(typeof module!=='undefined')module.exports=ML;

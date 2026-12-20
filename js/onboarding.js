@@ -54,11 +54,11 @@ function rOb(){const w=$('#obw');let body='',foot=`<button class="btn wide" data
 function balNote(left,P){const s=(ob.balance??0)-left;return `${left?`Bills still to come: ${money(left)}. `:''}So about <b>${money(Math.max(0,s))}</b> to spend until ${fmtPayday(P.next)}.`}
 // Reads the current step's fields. Returns false (with a hint) when something needs fixing.
 function obRead(){
-  if(ob.step===1){const p=ML.parseAmount($('#obPay').value);if(p==null){ob.hint='Enter your monthly pay, like 1850 or 1850.50';return false}ob.pay=p}
+  if(ob.step===1){const p=amt($('#obPay').value);if(p==null){ob.hint='Enter your monthly pay, like 1850 or 1850.50';return false}ob.pay=p}
   if(ob.step===2&&ob.rule.type==='date'&&$('#obDay'))ob.rule={type:'date',day:+$('#obDay').value};
   if(ob.step===3){const bad=ob.bills.find(b=>!(b.amount>0)||!(b.day>=1&&b.day<=31));if(bad){ob.hint=`Check ${bad.name||'the bill'}: it needs an amount and a day from 1 to 31`;return false}}
-  if(ob.step===4){const v=$('#obBal').value.trim();const p=v===''||/^[£€$]?0+([.,]0+)?$/.test(v)?0:ML.parseAmount(v);if(p==null){ob.hint='Enter how much you have, like 420 or 420.50';return false}ob.balance=p}
-  if(ob.step===5){const v=$('#obSave').value.trim();const p=v===''||/^[£€$]?0+([.,]0+)?$/.test(v)?0:ML.parseAmount(v);if(p==null){ob.hint='Enter an amount, or 0 to skip';return false}ob.savePlan=p;ob.goalName=$('#obGoal').value.trim()||'Savings'}
+  if(ob.step===4){const v=$('#obBal').value.trim();const p=v===''?0:amt(v,{zero:true});if(p==null){ob.hint='Enter how much you have, like 420 or 420.50';return false}ob.balance=p}
+  if(ob.step===5){const v=$('#obSave').value.trim();const p=v===''?0:amt(v,{zero:true});if(p==null){ob.hint='Enter an amount, or 0 to skip';return false}ob.savePlan=p;ob.goalName=$('#obGoal').value.trim()||'Savings'}
   return true}
 function obFinish(){const theme=S.settings.theme,currency=S.settings.currency;S=fresh();Object.assign(S.settings,{theme,currency});
   Object.assign(S.settings,{pay:ob.pay,payRule:ob.rule,savePlan:ob.savePlan});S.bills=ob.bills.map(b=>({id:uid(),name:b.name||'Bill',amount:b.amount,day:b.day}));
@@ -73,8 +73,8 @@ $('#ob').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.hasAttribute('data-obdone'))obFinish();
 });
 $('#ob').addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.bf){const bl=ob.bills[+t.dataset.i];if(t.dataset.bf==='name')bl.name=t.value.slice(0,40);else if(t.dataset.bf==='amount')bl.amount=ML.parseAmount(t.value);else bl.day=parseInt(t.value,10)||0}
-  if(t.id==='obBal'){ob.balTouched=true;const p=ML.parseAmount(t.value);if(p!=null){ob.balance=p;$('#obBalNote').innerHTML=balNote(obBillsLeft(),ML.periodFor(today(),ob.rule))}}
+  if(t.dataset.bf){const bl=ob.bills[+t.dataset.i];if(t.dataset.bf==='name')bl.name=t.value.slice(0,40);else if(t.dataset.bf==='amount')bl.amount=amt(t.value);else bl.day=parseInt(t.value,10)||0}
+  if(t.id==='obBal'){ob.balTouched=true;const p=amt(t.value,{zero:true});if(p!=null){ob.balance=p;$('#obBalNote').innerHTML=balNote(obBillsLeft(),ML.periodFor(today(),ob.rule))}}
   if(t.id==='obDay'){ob.rule={type:'date',day:+t.value};rOb()}});
 $('#ob').addEventListener('change',e=>{if(e.target.id==='obCur'){S.settings.currency=e.target.value;const v=$('#obPay').value;rOb();$('#obPay').value=v;return}if(e.target.id==='obDay'){ob.rule={type:'date',day:+e.target.value};rOb()}});
 $('#ob').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#ob [data-obnext],#ob [data-obdone]')?.click()}});

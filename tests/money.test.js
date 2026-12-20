@@ -139,3 +139,24 @@ test('more currencies: yuan, yen and others format and parse',()=>{
   assert.equal(ML.fmt(2340,'CNY'),'¥23.40');assert.equal(ML.fmt(120000,'JPY'),'¥1,200');assert.equal(ML.fmt(2340,'USD'),'$23.40');
   assert.equal(ML.parseAmount('¥120'),12000);assert.equal(ML.parseAmount('₹99.5'),9950);assert.equal(ML.parseAmount('-3'),null);
 });
+
+test('review fixes: typos are refused, currency signs and codes either side are fine',()=>{
+  for(const bad of ['1e3','12abc34','1w5','£1£2','4..5'])assert.equal(ML.parseAmount(bad),null,bad);
+  assert.equal(ML.parseAmount('Rs.99'),9900);assert.equal(ML.parseAmount('12 USD'),1200);assert.equal(ML.parseAmount('50zł'),5000);
+  assert.equal(ML.parseAmount('R 1 234,50'),123450);assert.equal(ML.parseAmount('.5'),50);
+});
+test('review fixes: zero allowed only when asked, in any currency',()=>{
+  assert.equal(ML.parseAmount('₹0'),null);assert.equal(ML.parseAmount('₹0',{zero:true}),0);assert.equal(ML.parseAmount('¥0.00',{zero:true}),0);
+  assert.equal(ML.parseAmount('-0',{zero:true}),null);
+});
+test('review fixes: yen rounds to whole yen and edit boxes use the currency digits',()=>{
+  assert.equal(ML.minor('JPY'),0);assert.equal(ML.minor('GBP'),2);
+  assert.equal(ML.parseAmount('0.4',{decimals:0}),null);assert.equal(ML.parseAmount('1200.6',{decimals:0}),120100);
+  assert.equal(ML.toInput(120000,'JPY'),'1200');assert.equal(ML.toInput(450,'GBP'),'4.50');
+});
+test('review fixes: formatting survives a browser without narrowSymbol',()=>{
+  const Real=Intl.NumberFormat;
+  Intl.NumberFormat=function(l,o){if(o&&o.currencyDisplay==='narrowSymbol')throw new RangeError('x');return new Real(l,o)};
+  try{delete require.cache[require.resolve('../js/money.js')];const M=require('../js/money.js');assert.equal(M.fmt(1234,'AUD'),'A$12.34')}
+  finally{Intl.NumberFormat=Real}
+});
