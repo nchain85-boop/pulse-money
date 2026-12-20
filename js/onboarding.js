@@ -46,7 +46,7 @@ function rOb(){const w=$('#obw');let body='',foot=`<button class="btn wide" data
     body=`<div class="step"><h2>You can spend about</h2><p class="result">${money(d.allow)} a day</p><p class="lead">until payday on ${fmtPayday(P.next)}.</p>
       <ul class="breakdown"><li><span>Money right now</span><b>${money(ob.balance??0)}</b></li><li><span>Bills still to come</span><b>− ${money(obBillsLeft())}</b></li>
       <li class="tot"><span>To spend over ${d.daysLeft} day${d.daysLeft===1?'':'s'}</span><b>${money(d.pot)}</b></li></ul>
-      <p class="muted">From payday on, it's your pay${ob.bills.length?' minus bills':''}${ob.savePlan?' and saving':''}, spread across the month. Spend less one day and the next day's amount grows.</p></div>`;
+      <p class="muted">From payday on, it's your pay${ob.bills.length?' minus bills':''}${ob.savePlan?' and saving':''}, spread across the month. Spend less one day and the next day's amount grows.</p>${typeof FAM!=='undefined'?FAM.alsoTry('pulse-money'):''}</div>`;
     foot=`<button class="btn wide" data-obdone>Start using Pulse Money</button>`;
   }
   w.innerHTML=obTop()+body+`<p class="hint" role="alert" id="obHint">${esc(ob.hint)}</p><div class="foot">${foot}</div>`;ob.hint='';focusLayer($('#ob'));

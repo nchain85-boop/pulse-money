@@ -2,7 +2,9 @@
    Everything shown comes from ML.dayInfo, so the ring, the breakdown sheet and the streak always agree. */
 const HELP=[['MoneyHelper','https://www.moneyhelper.org.uk/','free, impartial money guidance backed by the government'],
   ['StepChange','https://www.stepchange.org/','free debt advice'],['Citizens Advice','https://www.citizensadvice.org.uk/debt-and-money/','help with debt and money problems']];
-const helpList=()=>`<ul class="plain helplinks">${HELP.map(([n,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a>: ${d}</li>`).join('')}</ul>`;
+// Outside the UK, the family module offers local services for the phone's country (or the chosen currency).
+const helpRows=()=>(typeof FAM!=='undefined'&&FAM.moneyHelp(cur()))||HELP;
+const helpList=()=>{const rows=helpRows();return rows.length?`<ul class="plain helplinks">${rows.map(([n,u,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${n}</a>: ${d}</li>`).join('')}</ul>`:'<p class="muted">Look for a free, non-profit debt advice service where you live. They can help you make a plan.</p>'};
 const fmtShort=k=>parseKey(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});
 const clockOf=iso=>{const d=new Date(iso);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const R=88,CIRC=2*Math.PI*R;
@@ -16,6 +18,7 @@ function rToday(){const k=today(),d=ML.dayInfo(S,k),P=d.period,out=[];
   out.push(todayList(k));
   out.push(billsCard(k));
   out.push(goalsStrip(d));
+  if(typeof FAM!=='undefined'&&!S.demo){out.unshift(FAM.homeScreenBanner('Pulse Money'));out.push(FAM.strip('pulse-money'),FAM.insightsCard('pulse-money'))}
   return out.join('')}
 
 function ringCard(d){const k=today(),toPay=ML.dayDiff(d.period.next,k);let line='';
@@ -41,7 +44,7 @@ function goalsStrip(d){if(!S.goals.length)return '';const h=new Date().getHours(
   return `<div class="card"><h2>Goals</h2><div class="strip">${S.goals.slice(0,3).map(g=>{const b=ML.goalBalance(g);return `<div><div class="ct" style="display:flex;justify-content:space-between;font-weight:600"><span>${esc(g.emoji)} ${esc(g.name)}</span><span>${money(b,{whole:true})}${g.target?` / ${money(g.target,{whole:true})}`:''}</span></div>${g.target?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,b/g.target*100)}%"></i></div>`:''}</div>`}).join('')}</div>${left?`<div style="margin-top:12px">${left}</div>`:''}</div>`}
 
 function supportCard(d){return `<div class="card calm support" role="region" aria-label="Help with money"><h2>This pay period is running over</h2>
-  <p>You've spent ${money(-d.periodLeft)} more than this period had. That happens. Your daily amount is £0 until payday on ${fmtShort(d.period.next)}, then everything starts fresh. If money worries are building up, free and confidential help is there:</p>
+  <p>You've spent ${money(-d.periodLeft)} more than this period had. That happens. Your daily amount is ${money(0,{whole:true})} until payday on ${fmtShort(d.period.next)}, then everything starts fresh. If money worries are building up, free and confidential help is there:</p>
   ${helpList()}<button class="btn ghost" data-act="dismissSupport">Thanks, hide this for now</button></div>`}
 function recapCard(){return `<div class="card nudge"><h2>It's payday 🎉</h2><p class="muted">A new month starts today. See how last month went.</p><button class="btn" data-act="openRecap">See your payday recap</button></div>`}
 

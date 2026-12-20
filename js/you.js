@@ -16,8 +16,9 @@ function rYou(){const t=S.settings,earned=new Set(S.badges);
   <div class="card"><h2>Currency</h2><label class="vh" for="curPick">Currency</label><select class="field" id="curPick">${ML.CURRENCIES.map(([k,l])=>`<option value="${k}" ${t.currency===k?'selected':''}>${esc(l)} (${k})</option>`).join('')}</select><p class="muted">Changes how amounts are shown, not the amounts.</p></div>
   <div class="card"><h2>Appearance</h2><div class="seg" style="grid-template-columns:repeat(3,1fr)" role="group" aria-label="Theme">${[['system','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-theme-pick="${k}" aria-pressed="${t.theme===k}" class="${t.theme===k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h2>Badges</h2><div class="badges">${ML.BADGES.map(b=>{const got=earned.has(b.id);return `<div class="badge ${got?'got':''}"><span class="bi" aria-hidden="true">${got?icon.trophy:icon.lock}</span><b>${esc(b.name)}</b><small>${got?'Earned':esc(b.how)}</small></div>`}).join('')}</div></div>
-  <div class="card"><h2>Backup</h2><p class="muted">${S.lastBackup?`Last saved ${fmtDayLong(S.lastBackup)}.`:'No backup saved yet.'}</p><div class="g2"><button class="btn ghost" data-act="backup">Save a backup</button><button class="btn ghost" data-act="restore">Restore</button></div><button class="link" data-act="backupText">Copy backup as text instead</button></div>
-  <div class="card"><h2>Help with money worries</h2><p class="muted">Free, confidential and impartial help in the UK:</p>${helpList()}</div>
+  <div class="card"><h2>Backup</h2><p class="muted">${S.lastBackup?`Last saved ${fmtDayLong(S.lastBackup)}.`:'No backup saved yet.'}</p><div class="g2"><button class="btn ghost" data-act="backup">Save a backup</button><button class="btn ghost" data-act="restore">Restore</button></div><button class="link" data-act="backupText">Copy backup as text instead</button><button class="link" data-act="backupFamily">Back up all your Pulse apps in one file</button></div>
+  ${remindersCard()}
+  <div class="card"><h2>Help with money worries</h2><p class="muted">${helpRows()===HELP?'Free, confidential and impartial help in the UK:':'Free, confidential help:'}</p>${helpList()}</div>
   <div class="card about"><h2>About</h2><p><b>${PROMISE}</b> No bank login, no account, no tracking, no ads.</p>
     <p>Pulse Money helps you plan day-to-day spending. It isn't financial advice.</p>
     <p class="family">${icon.heart}<span>Part of the Pulse family. Also try ${FAMILY.map(([n,u,d])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a> for ${d}`).join(' and ')}.</span></p>
@@ -69,7 +70,8 @@ ACTIONS.restore=()=>openSheet(`<h2>Restore a backup</h2><p class="muted">Choose 
   <p class="hint" id="rHint" role="alert"></p><button class="btn wide" data-act="doRestore" style="margin-top:12px">Restore</button>`);
 ACTIONS.doRestore=()=>restoreText($('#restoreTxt').value);
 const APP_NAMES={pulse:'Pulse (workouts and meals)','pulse-fitness':'Pulse (workouts and meals)','pulse-rest':'Pulse Rest (sleep and mood)'};
-function restoreText(txt){let o;try{o=kitReadBackup(txt,APP_ID)}catch(e){
+function restoreText(txt){let f=null;try{f=JSON.parse(txt)}catch(e){}if(FAM.isFamily(f))return restoreFamily(f);
+  let o;try{o=kitReadBackup(txt,APP_ID)}catch(e){
     const msg=e.message==='wrong-app'?`This backup is from ${APP_NAMES[e.app]||'a different app'}. Restore it there instead.`:"That doesn't look like a Pulse Money backup.";
     const h=$('#rHint');if(h)h.textContent=msg;toast(msg);return {ok:false}}
   ask('Restore this backup? It replaces everything currently stored in Pulse Money on this phone.',()=>{const prev=JSON.stringify(S);
@@ -84,3 +86,12 @@ document.addEventListener('click',e=>{
     $$('#sheet [data-prule]').forEach(b=>{const on=b===pr;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});$('#pDay').disabled=psh.rule.type==='last';markDirty()}
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+
+/* ---- Pulse family: one backup for every app, and calendar reminders ---- */
+ACTIONS.backupFamily=()=>{try{const n=FAM.backupAllFile();S.lastBackup=today();save();render();toast(`Backup of ${n} Pulse app${n===1?'':'s'} saved to your Downloads`)}catch(e){toast('Saving files is blocked here')}};
+function restoreFamily(f){const names=FAM.summary(f);if(!names.length){toast('That backup is empty');return {ok:false}}
+  ask(`This family backup has ${names.join(', ')}. Restoring replaces what each of those apps has stored on this phone.`,()=>{FAM.restoreAll(f);location.reload()},'Restore all',{safe:true,title:'Restore every app?'});return {ok:true}}
+function moneyReminders(){const r=S.settings.payRule,list=[{label:"Log today's spending",when:'Every evening at 8pm',title:'Pulse Money: log today',details:"A few seconds to log today's spending keeps your daily amount right.",time:'20:00',url:location.href.split('#')[0],file:'pulse-money-evening'}];
+  if(r.type==='date')list.push({label:'Payday recap',when:`On the ${ruleText(r).replace(/^the | of each month$/g,'')} each month, 9am`,title:'Pulse Money: payday',details:"It's payday. See how last month went and start fresh.",time:'09:00',monthDay:r.day,url:location.href.split('#')[0],file:'pulse-money-payday'});
+  return list}
+function remindersCard(){if(S.demo)return '';const list=moneyReminders();FAM.bindReminders(list);return `<div class="card"><h2>Reminders</h2>${FAM.remindersHTML(list)}</div>`}
