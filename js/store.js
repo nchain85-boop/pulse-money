@@ -31,10 +31,24 @@ function migrate(o){const n=fresh();o=o&&typeof o==='object'&&!Array.isArray(o)?
   out.savedPeriods=Array.isArray(o.savedPeriods)?o.savedPeriods.filter(k=>DAYK.test(k)):[];
   out.demo=!!out.demo;out.onboarded=!!out.onboarded;out.v=1;return out}
 let S;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// All Pulse apps share one web address, so they share the phone's storage allowance. If saving fails, say so once
+// rather than losing changes without a word. Once there is real data, ask the browser not to clear it when space runs low.
+let saveWarned=false,persistAsked=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast("Your phone couldn't save that. Free up some space, then save a backup.")}}
+  if(!persistAsked&&!S.demo&&navigator.storage?.persist){persistAsked=true;navigator.storage.persist().catch(()=>{})}
+  famPublish()}
+// Share today's headline and daily totals (amounts only, no notes) with the other Pulse apps on this phone. Sample data is never shared.
+function famPublish(){if(typeof FAM==='undefined'||!S)return;try{if(S.demo||!S.onboarded){FAM.forget('pulse-money');return}
+  const k=today(),d=ML.dayInfo(S,k),days={},cut=FAM.addDays(k,-120);let from=S.first?.date||null;
+  S.spends.forEach(x=>{if(x.day<cut)return;(days[x.day]??={spent:0}).spent+=x.amount;if(!from||x.day<from)from=x.day});
+  Object.entries(S.allow||{}).forEach(([day,a])=>{if(day<cut||day>k)return;const e=days[day]??={spent:0};e.under=e.spent<=a?1:0});
+  FAM.publish('pulse-money',{line:d.over?`${money(d.over)} over today, tomorrow adjusts`:`${money(d.left)} left to spend today`,from,days})}catch(e){}}
 const today=()=>dkey();
 const cur=()=>S.settings.currency;
 const money=(p,o)=>ML.fmt(p,cur(),o);
+// Typed amount -> pence in the chosen currency (yen rounds to whole yen); o.zero allows 0. And pence -> edit-box text.
+const amt=(v,o={})=>ML.parseAmount(v,{decimals:ML.minor(cur()),...o});
+const amtIn=p=>ML.toInput(p,cur());
 const catOf=id=>S.settings.cats.find(c=>c[0]===id)||['other','Other','✨'];
 
 /* Sample data: six weeks ending today, paid on the last working day, so every screen has something to show.

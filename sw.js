@@ -1,9 +1,9 @@
 // Pulse Money service worker: caches the app shell so it opens offline.
 // Pulse and Pulse Rest live on the same site, so only caches named pulse-money-N are ever touched here.
-const CACHE = 'pulse-money-2';
+const CACHE = 'pulse-money-4';
 // Keep the ?v= numbers in step with the tags in index.html, and bump CACHE when they change.
-const V = '?v=2';
-const SCRIPTS = ['kit/core', 'money', 'kit/ux', 'kit/fx', 'store', 'onboarding', 'today', 'goals', 'trends', 'you', 'app'];
+const V = '?v=4';
+const SCRIPTS = ['kit/core', 'kit/family', 'money', 'kit/ux', 'kit/fx', 'store', 'onboarding', 'today', 'goals', 'trends', 'you', 'app'];
 const FONTS = ['outfit-latin-500', 'outfit-latin-600', 'outfit-latin-700', 'outfit-latin-800', 'inter-latin-400', 'inter-latin-500', 'inter-latin-600'];
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './css/kit.css' + V, './css/app.css' + V, ...SCRIPTS.map(n => './js/' + n + '.js' + V), ...FONTS.map(n => './fonts/' + n + '-normal.woff2')];

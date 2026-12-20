@@ -1,0 +1,46 @@
+// The Pulse family: Money shares its day with the other apps, shows theirs, insights, reminders and one backup for all.
+const test=require('node:test'),assert=require('node:assert/strict');
+const {serve,open,load}=require('./helpers');
+async function withPage(o,fn){const r=await open(o);try{await fn(r)}finally{await r.browser.close()}}
+let srv,base;
+test.before(async()=>{srv=await serve(0);base='http://127.0.0.1:'+srv.address().port});
+test.after(()=>srv.close());
+const day=n=>{const d=new Date(2026,11,19-n,12);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const spends=[];for(let i=1;i<=12;i++)spends.push({id:'s'+i,t:day(i)+'T12:00:00Z',day:day(i),amount:i%2===0?1500:1000,cat:'fun',note:''});
+const st=()=>({v:1,onboarded:true,settings:{pay:200000,payRule:{type:'date',day:1},savePlan:0},first:{date:day(12),balance:150000},bills:[],spends,goals:[],allow:{},confirmed:{}});
+const restDays={};for(let i=1;i<=12;i++)restDays[day(i)]={sleep:i%2===0?330:470,mood:3};
+const fam=()=>JSON.stringify({v:1,apps:{'pulse-rest':{line:'Slept 7h 50m · on schedule',days:restDays,updated:new Date('2026-12-19T08:00').toISOString()}}});
+
+test('Today shows the other apps and a cross-app insight; Money publishes its own day',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
+  await load(page,base,st(),{'pulse-family.v1':fam()});
+  const t=await page.locator('#v-today').innerText();
+  assert.match(t,/Across Pulse/);assert.match(t,/Slept 7h 50m/);assert.match(t,/Try it for workouts and meals/);
+  assert.match(t,/about 50% more on days after a short night/);
+  const mine=await page.evaluate(()=>JSON.parse(localStorage.getItem('pulse-family.v1')).apps['pulse-money']);
+  assert.match(mine.line,/left to spend today|over today/);assert.equal(mine.days[day(2)].spent,1500);
+  assert.deepEqual(errors,[]);
+}));
+
+test('sample data is never shared',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
+  await load(page,base,null,{'pulse-family.v1':fam()});
+  assert.equal(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('pulse-family.v1')).apps['pulse-money']),false);
+  assert.equal(await page.locator('#v-today .fam-card').count(),0);
+}));
+
+test('You offers reminders and restores a family backup into every app',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
+  await load(page,base,st());await page.click('#tabs [data-tab=you]');
+  const v=page.locator('#v-you');assert.match(await v.innerText(),/Log today's spending/);
+  assert.match(await v.locator('.fam-rem a').first().getAttribute('href'),/calendar\.google\.com.*RRULE/);
+  const backup={app:'pulse-family',v:1,apps:{pulse:{settings:{},sessions:[]},'pulse-money':{...st(),spends:[]}}};
+  await page.click('[data-act=restore]');await page.fill('#restoreTxt',JSON.stringify(backup));await page.click('[data-act=doRestore]');
+  assert.match(await page.locator('#sheet').innerText(),/Pulse, Pulse Money/);
+  await Promise.all([page.waitForEvent('load'),page.click('#sheet .btn:has-text("Restore all")')]);
+  assert.equal(await page.evaluate(()=>S.spends.length),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pulse.v1')),'{"settings":{},"sessions":[]}');
+  assert.deepEqual(errors,[]);
+}));
+
+test('money help follows the phone\'s country',()=>withPage({now:'2026-12-19T10:00',locale:'en-AU'},async({page})=>{
+  await load(page,base,st());await page.click('#tabs [data-tab=you]');
+  assert.match(await page.locator('#v-you').innerText(),/National Debt Helpline/);
+}));

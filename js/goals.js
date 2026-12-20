@@ -21,7 +21,7 @@ function goalSheet(id){const g=S.goals.find(x=>x.id===id);if(!g)return;gsh={id};
     <div class="g2"><button class="btn" data-act="goalAdd">Add money</button><button class="btn alt" data-act="goalTake">Take out</button></div>
     ${hist.length?`<h3 class="h3">History</h3><ul class="rows">${hist.map(m=>`<li><div class="rowb"><span class="tx"><b>${m.auto?'Payday saving':m.amount>0?'Added':'Taken out'}</b><small>${fmtDayShort(m.day)}</small></span><span class="am ${m.amount>0?'in':''}">${m.amount>0?'+':'−'}${money(Math.abs(m.amount))}</span></div></li>`).join('')}</ul>`:''}
     <div class="g2"><button class="btn ghost" data-act="editGoal">Edit</button><button class="btn ghost" data-act="delGoal">Delete</button></div>`,{label:g.name})}
-function readGoalAmt(){const a=ML.parseAmount($('#gAmt').value);if(a==null){$('#gHint').textContent='Enter an amount, like 20';return null}return a}
+function readGoalAmt(){const a=amt($('#gAmt').value);if(a==null){$('#gHint').textContent='Enter an amount, like 20';return null}return a}
 ACTIONS.goalAdd=()=>{const a=readGoalAmt();if(a==null)return;const g=S.goals.find(x=>x.id===gsh.id),d=ML.dayInfo(S,today());
   if(a>Math.max(0,d.periodLeft)){$('#gHint').textContent=`That's more than this pay period has left (${money(Math.max(0,d.periodLeft))})`;return}
   const was=ML.goalBalance(g),before=ML.streak(S,today()).cur;g.moves.push({id:uid(),day:today(),amount:a});closeSheet();
@@ -33,13 +33,13 @@ ACTIONS.goalTake=()=>{const a=readGoalAmt();if(a==null)return;const g=S.goals.fi
 function goalForm(g){const e=g?.emoji||'🎯';gsh={id:g?.id||null,emoji:e};
   openSheet(`<h2>${g?'Edit goal':'New goal'}</h2><label class="fl" for="gName">Name</label><input class="field" id="gName" maxlength="40" value="${esc(g?.name||'')}" placeholder="Holiday">
     <div class="chips" role="group" aria-label="Icon" style="margin-top:12px">${EMOJIS.map(x=>`<button class="chip ${x===e?'on':''}" data-emoji="${x}" aria-pressed="${x===e}" aria-label="Icon ${x}">${x}</button>`).join('')}</div>
-    <label class="fl" for="gTarget">Target (optional)</label><input class="money-in" id="gTarget" inputmode="decimal" value="${g?.target?(g.target/100).toFixed(2):''}" placeholder="0.00">
+    <label class="fl" for="gTarget">Target (optional)</label><input class="money-in" id="gTarget" inputmode="decimal" value="${g?.target?amtIn(g.target):''}" placeholder="0.00">
     <label class="fl" for="gDate">By when (optional)</label><input class="field" type="date" id="gDate" value="${g?.date||''}" min="${today()}">
     <p class="hint" id="gHint" role="alert"></p><button class="btn wide" data-act="saveGoal">Save</button>`,{guard:true,focus:'#gName'})}
 ACTIONS.newGoal=()=>goalForm();
 ACTIONS.editGoal=()=>goalForm(S.goals.find(x=>x.id===gsh.id));
 ACTIONS.saveGoal=()=>{const name=$('#gName').value.trim();if(!name){$('#gHint').textContent='Give your goal a name';return}
-  const tv=$('#gTarget').value.trim(),target=tv?ML.parseAmount(tv):0;if(target==null){$('#gHint').textContent='Check the target amount';return}
+  const tv=$('#gTarget').value.trim(),target=tv?amt(tv):0;if(target==null){$('#gHint').textContent='Check the target amount';return}
   const date=$('#gDate').value||null;
   if(gsh.id)Object.assign(S.goals.find(x=>x.id===gsh.id),{name,target,date,emoji:gsh.emoji});else S.goals.push({id:uid(),name,target,date,emoji:gsh.emoji,moves:[]});
   closeSheet();save();render();toast('Goal saved')};
