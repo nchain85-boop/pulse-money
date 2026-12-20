@@ -31,7 +31,11 @@ function migrate(o){const n=fresh();o=o&&typeof o==='object'&&!Array.isArray(o)?
   out.savedPeriods=Array.isArray(o.savedPeriods)?o.savedPeriods.filter(k=>DAYK.test(k)):[];
   out.demo=!!out.demo;out.onboarded=!!out.onboarded;out.v=1;return out}
 let S;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// All Pulse apps share one web address, so they share the phone's storage allowance. If saving fails, say so once
+// rather than losing changes without a word. Once there is real data, ask the browser not to clear it when space runs low.
+let saveWarned=false,persistAsked=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned&&typeof toast==='function'){saveWarned=true;toast("Your phone couldn't save that. Free up some space, then save a backup.")}}
+  if(!persistAsked&&!S.demo&&navigator.storage?.persist){persistAsked=true;navigator.storage.persist().catch(()=>{})}}
 const today=()=>dkey();
 const cur=()=>S.settings.currency;
 const money=(p,o)=>ML.fmt(p,cur(),o);
