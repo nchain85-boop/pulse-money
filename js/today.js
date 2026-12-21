@@ -80,14 +80,17 @@ function spendSheet(id){const x=id?S.spends.find(s=>s.id===id):null;ssh={id,cat:
     ${x?`<div class="g2"><button class="btn" data-act="saveSpend">Save</button><button class="btn ghost" data-act="delSpend">Delete</button></div>`:''}`,{guard:!!x,label:'Log a spend'});
   if(!x&&matchMedia('(pointer: fine)').matches)$('#amt').inputMode='decimal'}
 ACTIONS.spend=()=>spendSheet();
-function saveSpend(){const amount=amt($('#amt').value);
+// One save per sheet: a quick second tap on a category (while the sheet closes) is ignored, and new spends can be undone.
+function saveSpend(){if(!ssh||ssh.done)return;const amount=amt($('#amt').value);
   if(amount==null){$('#amtHint').textContent=/\d/.test($('#amt').value)&&parseFloat($('#amt').value.replace(/[^\d.]/g,''))>1000000?'That amount is too big (the most is 1,000,000)':'Enter an amount first, like 4.50';$('#amt').focus();return}
   let day=$('#spDay').value||today();if(!ssh.id&&day===ssh.openDay)day=today();/* sheet left open past midnight */if(day>today()){$('#amtHint').textContent="That date hasn't happened yet";return}
   if(!ssh.cat){$('#amtHint').textContent='Pick a category';return}
   const note=$('#spNote').value.trim().slice(0,80);const before=ML.streak(S,today()).cur;
-  if(ssh.id)Object.assign(S.spends.find(s=>s.id===ssh.id),{amount,cat:ssh.cat,note,day});
-  else S.spends.push({id:uid(),t:new Date().toISOString(),day,amount,cat:ssh.cat,note});
-  const was=ssh.id;closeSheet();vib(12);afterLog(before);toast(was?'Spend updated':`${money(amount)} logged`)}
+  ssh.done=true;const was=ssh.id,id=was||uid();
+  if(was)Object.assign(S.spends.find(s=>s.id===was),{amount,cat:ssh.cat,note,day});
+  else S.spends.push({id,t:new Date().toISOString(),day,amount,cat:ssh.cat,note});
+  closeSheet();vib(12);afterLog(before);
+  if(was)toast('Spend updated');else toast(`${money(amount)} logged`,()=>{const i=S.spends.findIndex(s=>s.id===id);if(i>=0){S.spends.splice(i,1);save();render();toast('Spend removed')}})}
 ACTIONS.saveSpend=saveSpend;
 ACTIONS.delSpend=()=>{const i=S.spends.findIndex(s=>s.id===ssh.id);if(i<0)return;const [it]=S.spends.splice(i,1);closeSheet();save();render();
   toast('Spend deleted',()=>{S.spends.splice(i,0,it);save();render()})};
@@ -126,7 +129,7 @@ function afterLog(before){save();const now=ML.streak(S,today()).cur;
 document.addEventListener('click',e=>{
   const p=e.target.closest('[data-pad]');if(p){const el=$('#amt'),v=el.value,k=p.dataset.pad;
     el.value=k==='⌫'?v.slice(0,-1):k==='.'?(v.includes('.')?v:(v||'0')+'.'):(/\.\d\d$/.test(v)?v:v+k);$('#amtHint').textContent='';vib(5);markDirty();return}
-  const c=e.target.closest('#sheet [data-cat]');if(c&&ssh){ssh.cat=c.dataset.cat;$$('#sheet [data-cat]').forEach(b=>b.setAttribute('aria-pressed',String(b===c)));if(!ssh.id)saveSpend();else markDirty();return}
+  const c=e.target.closest('#sheet [data-cat]');if(c&&ssh&&!ssh.done){ssh.cat=c.dataset.cat;$$('#sheet [data-cat]').forEach(b=>b.setAttribute('aria-pressed',String(b===c)));if(!ssh.id)saveSpend();else markDirty();return}
   const s=e.target.closest('[data-spend]');if(s){spendSheet(s.dataset.spend);return}
   const i=e.target.closest('[data-income]');if(i){incomeSheet(i.dataset.income);return}
   const lg=e.target.closest('[data-leftgoal]');if(lg){moveToGoal(lg.dataset.leftgoal,ML.dayInfo(S,today()).left);return}

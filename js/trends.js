@@ -58,7 +58,7 @@ function drawShare(){const cv=$('#shareCv');if(!cv)return;const x=cv.getContext(
   x.font='800 300px Outfit, sans-serif';x.fillText(pct+'%',540,620);x.font='600 52px Inter, sans-serif';x.fillText('of days on plan',540,700);
   x.font='800 120px Outfit, sans-serif';x.fillText(String(st),540,920);x.font='600 48px Inter, sans-serif';x.fillText(st===1?'day streak':'day streak',540,990);
   if(rshAmounts){x.font='700 48px Inter, sans-serif';x.fillText(`Spent ${money(r.spent,{whole:true})} of ${money(r.plan,{whole:true})} · saved ${money(r.saved,{whole:true})}`,540,1110)}
-  x.font='500 34px Inter, sans-serif';x.globalAlpha=.85;x.fillText('Private by design. Your data never leaves your phone.',540,1260);x.globalAlpha=1}
+  x.font='500 34px Inter, sans-serif';x.globalAlpha=.85;x.fillText('Private by design. Stored only on this phone.',540,1260);x.globalAlpha=1}
 ACTIONS.shareRecap=()=>{const cv=$('#shareCv');cv.toBlob(async b=>{const f=new File([b],'pulse-money-recap.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'My month in money'});return}}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pulse-money-recap.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Image saved')},'image/png')};

@@ -88,6 +88,6 @@ function invalidateToday(){delete S.allow[today()];delete S.lb[today()];ensureTo
 loadState();
 
 // Sample-data banner.
-function renderDemo(){$('#demo').innerHTML=S.demo&&tab==='today'?`<div class="banner" role="region" aria-label="Sample data"><span>This is sample data, so you can look around.</span><button data-act="startFresh">Start fresh</button></div>`:''}
+function renderDemo(){$('#demo').innerHTML=S.demo&&tab==='today'?`<div class="banner" role="region" aria-label="Sample data"><span>Sample data, to look around.</span><button data-act="startFresh">Set up my budget</button></div>`:''}
 ACTIONS.startFresh=()=>{if(S.demo||(!S.spends.length&&!S.goals.length)){startFresh();return}
   ask('This erases all your spends, bills and goals on this phone. Save a backup first if you might want them back.',startFresh,'Erase everything',{title:'Erase everything?'})};

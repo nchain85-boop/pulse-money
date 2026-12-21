@@ -6,8 +6,11 @@ let srv,base;
 test.before(async()=>{srv=await serve(0);base='http://127.0.0.1:'+srv.address().port});
 test.after(()=>srv.close());
 
-test('first run shows sample data',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
+test('first run: welcome first, then sample data one tap away',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
   await load(page,base,null);
+  assert.ok(await page.locator('#ob').evaluate(el=>el.classList.contains('on')),'welcome opens first, like every Pulse app');
+  await page.click('[data-act=lookAround]');await page.waitForTimeout(200);
+  assert.match(await page.locator('#demo').innerText(),/Set up my budget/);
   assert.match(await page.locator('#demo').innerText(),/sample data/i);
   assert.ok(await page.evaluate(()=>S.demo&&S.spends.length>20&&S.goals.length===2));
   assert.deepEqual(errors,[]);

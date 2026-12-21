@@ -23,7 +23,7 @@ test('changing pay updates today, keeps yesterday',()=>withPage({now:'2026-12-19
 test('backups from other apps or junk are refused and nothing changes',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
   await load(page,base,st());await page.click('#tabs [data-tab=you]');
   const snap=await page.evaluate(()=>JSON.stringify(S));
-  for(const [txt,re] of [['{"app":"pulse-rest","v":1,"entries":[]}',/Pulse Rest/],['{"v":2,"sessions":[],"food":{}}',/Pulse \(workouts/],['hello',/doesn't look like/]]){
+  for(const [txt,re] of [['{"app":"pulse-rest","v":1,"entries":[]}',/Pulse Rest/],['{"v":2,"sessions":[],"food":{}}',/Pulse Fitness/],['hello',/doesn't look like/]]){
     await page.click('[data-act=restore]');await page.fill('#restoreTxt',txt);await page.click('[data-act=doRestore]');
     assert.match(await page.locator('#rHint').innerText(),re);await page.click('[data-act=sheetX]');await page.waitForTimeout(120);
   }
@@ -37,7 +37,11 @@ test('a backup round-trips and currency switches to euro',()=>withPage({now:'202
   await page.evaluate(()=>{S.spends=[];save()});
   await page.click('[data-act=restore]');await page.fill('#restoreTxt',txt);await page.click('[data-act=doRestore]');await page.click('#askYes');await page.waitForTimeout(150);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before);
-  await page.selectOption('#curPick','EUR');await page.waitForTimeout(100);assert.match(await page.locator('#v-you').innerText(),/€2,000\.00/);
+  await page.selectOption('#curPick','EUR');await page.waitForTimeout(100);
+  // Amounts aren't converted, so switching asks first and shows what will happen; Keep leaves everything as it was.
+  assert.match(await page.locator('#sheet').innerText(),/doesn't convert amounts[\s\S]*£2,000\.00 would show as €2,000\.00/);
+  await page.click('#sheet [data-act=close]');await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>S.settings.currency),'GBP');assert.equal(await page.inputValue('#curPick'),'GBP');
+  await page.selectOption('#curPick','EUR');await page.click('#askYes');await page.waitForTimeout(100);assert.match(await page.locator('#v-you').innerText(),/€2,000\.00/);
 }));
 
 test('currency can be yuan (RMB), picked in setup or in You',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
@@ -46,6 +50,6 @@ test('currency can be yuan (RMB), picked in setup or in You',()=>withPage({now:'
   assert.match(await page.locator('#ob').innerText(),/Monthly pay \(¥\)/);
   await page.fill('#obPay','8000');await page.click('#ob [data-obnext]');
   assert.equal(await page.evaluate(()=>S.settings.currency),'CNY');
-  await load(page,base,st());await page.click('#tabs [data-tab=you]');await page.selectOption('#curPick','JPY');await page.waitForTimeout(100);
+  await load(page,base,st());await page.click('#tabs [data-tab=you]');await page.selectOption('#curPick','JPY');await page.click('#askYes');await page.waitForTimeout(100);
   assert.match(await page.locator('#v-you').innerText(),/¥2,000(?!\.)/);
 }));

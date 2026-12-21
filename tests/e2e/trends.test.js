@@ -16,7 +16,7 @@ test('empty states with no data and with one day',()=>withPage({now:'2026-12-19T
 }));
 
 test('sample data shows categories, last month and patterns',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
-  await load(page,base,null);await page.click('#tabs [data-tab=trends]');
+  await load(page,base,'sample');await page.click('#tabs [data-tab=trends]');
   const t=await page.locator('#v-trends').innerText();
   assert.match(t,/Where it went/);assert.match(t,/Last month/);assert.ok(await page.locator('.chart rect').count()>5);
   await page.click('[data-trp=last]');assert.match(await page.locator('#v-trends').innerText(),/Where it went/);
@@ -24,7 +24,7 @@ test('sample data shows categories, last month and patterns',()=>withPage({now:'
 }));
 
 test('share image shows no amounts unless ticked',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
-  await load(page,base,null);
+  await load(page,base,'sample');
   await page.evaluate(()=>{window.__txt=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){window.__txt.push(String(s));return f.call(this,s,...a)}});
   await page.click('#tabs [data-tab=trends]');await page.click('[data-act=openRecap]');
   let txt=await page.evaluate(()=>window.__txt.join('|'));assert.match(txt,/days on plan/);assert.doesNotMatch(txt,/£/);
