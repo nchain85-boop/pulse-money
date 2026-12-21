@@ -32,8 +32,8 @@ function ringCard(d){const k=today(),toPay=ML.dayDiff(d.period.next,k);let line=
 function todayList(k){const sp=S.spends.filter(x=>x.day===k).sort((a,b)=>a.t<b.t?1:-1),inc=S.income.filter(x=>x.day===k);
   const rows=[...inc.map(x=>`<li><button class="rowb" data-income="${x.id}"><span class="em" aria-hidden="true">💷</span><span class="tx"><b>${esc(x.note||'Extra income')}</b><small>Income</small></span><span class="am in">+${money(x.amount)}</span></button></li>`),
     ...sp.map(x=>{const c=catOf(x.cat);return `<li><button class="rowb" data-spend="${x.id}"><span class="em" aria-hidden="true">${esc(c[2])}</span><span class="tx"><b>${esc(c[1])}</b>${x.note?`<small>${esc(x.note)}</small>`:`<small>${clockOf(x.t)}</small>`}</span><span class="am">${money(x.amount)}</span></button></li>`})];
-  let foot='';if(!sp.length)foot=S.confirmed[k]?`<p class="muted center">No-spend day ✓</p>`:`<button class="btn ghost wide" data-act="noSpend">No spends today</button>`;
-  return `<div class="card"><h2>Spent today</h2>${rows.length?`<ul class="rows">${rows.join('')}</ul>`:'<p class="muted">Nothing logged yet today.</p>'}${foot}</div>`}
+  let foot='';if(!sp.length)foot=S.confirmed[k]?`<p class="muted center">No-spend day ✓</p>`:`<button class="btn ghost wide" data-act="noSpend">I spent nothing today</button>`;
+  return `<div class="card"><h2>Spent today</h2>${rows.length?`<ul class="rows">${rows.join('')}</ul>`:(S.confirmed[k]?'':'<p class="muted">Nothing logged yet today. Had a no-spend day? Mark it below.</p>')}${foot}</div>`}
 
 function billsCard(k){const due=ML.billsDue(S.bills,k,ML.dayAdd(k,6));if(!due.length)return '';
   return `<div class="card"><h2>Bills coming up</h2><ul class="rows">${due.map(({bill,due})=>`<li><div class="rowb"><span class="em" aria-hidden="true">🧾</span><span class="tx"><b>${esc(bill.name)}</b><small>${due===k?'Today':fmtShort(due)}</small></span><span class="am">${money(bill.amount)}</span></div></li>`).join('')}</ul>
@@ -136,4 +136,5 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='amt'){e.preventDefault();if(ssh?.id)saveSpend();else $('#amtHint').textContent='Now pick a category to save'}});
 function renderHeader(){const r=ML.streak(S,today());$('#streakN').textContent=r.cur;$('#flame').setAttribute('aria-label',`${r.cur} days on plan`);
-  const h=new Date().getHours();$('#sub').textContent=h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.'}
+  const h=new Date().getHours();const subs={goals:'Put leftover money to work.',trends:'Where your money went.',you:'Pay, bills and settings.'};
+  $('#sub').textContent=subs[tab]||(h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.')}
