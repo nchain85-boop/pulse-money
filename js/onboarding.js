@@ -1,7 +1,7 @@
 /* ---------- onboarding ----------
    Seven short steps: welcome, take-home pay, payday, bills, money right now, optional saving, and the result.
    "Money right now" sets up the first, partial pay period, so someone starting mid-month gets a true number. */
-const PROMISE='Private by design. Your data never leaves your phone.';
+const PROMISE='Private by design. Your logs are stored only on this phone.';
 const QUICK_BILLS=['Rent or mortgage','Council tax','Energy','Water','Phone','Broadband','Subscriptions','Travel pass'];
 const ob={};const OB_STEPS=7;
 function openOb(){Object.assign(ob,{step:0,pay:null,rule:{type:'date',day:25},bills:[],balance:null,balTouched:false,savePlan:0,goalName:'Savings',hint:''});showLayer($('#ob'));rOb()}
@@ -20,7 +20,7 @@ function rOb(){const w=$('#obw');let body='',foot=`<button class="btn wide" data
     body=`<div class="hello step"><div class="brand"><div class="logo" aria-hidden="true">${icon.coin}</div><div><b class="bname">Pulse Money</b><span>Safe to spend today</span></div></div>
       <h2>Spend without the worry.</h2><p class="lead">Tell us your pay and bills once. Every day you'll see what you can safely spend and still be fine until payday.</p>
       <ul class="ticks"><li>${icon.check}${PROMISE}</li><li>${icon.check}No bank login, no account, no ads</li><li>${icon.check}Two taps to log a spend</li></ul></div>`;
-    foot=`<button class="btn wide" data-obnext>Get started</button>`;
+    foot=`<button class="btn wide" data-obnext>Get started</button><button class="link obskip" data-act="lookAround">Look around first with sample data</button>`;
   }else if(ob.step===1){
     body=`<div class="step"><h2>What's your take-home pay each month?</h2><p class="lead">What actually lands in your account, after tax.</p>
       <div class="obq"><label>Currency<select class="field" id="obCur">${ML.CURRENCIES.map(([k,l])=>`<option value="${k}" ${S.settings.currency===k?'selected':''}>${esc(l)} (${k})</option>`).join('')}</select></label>${moneyField('obPay',ob.pay,`Monthly pay (${cs})`)}</div>`;
@@ -79,4 +79,6 @@ $('#ob').addEventListener('input',e=>{const t=e.target;
 $('#ob').addEventListener('change',e=>{if(e.target.id==='obCur'){S.settings.currency=e.target.value;const v=$('#obPay').value;rOb();$('#obPay').value=v;return}if(e.target.id==='obDay'){ob.rule={type:'date',day:+e.target.value};rOb()}});
 $('#ob').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('#ob [data-obnext],#ob [data-obdone]')?.click()}});
 // Open setup on the first real start (sample data waits for Start fresh).
-function boot(){if(!S.onboarded&&!S.demo)openOb()}
+// First visit: the same welcome as every Pulse app, with set-up first and sample data one tap away.
+function boot(){if(!S.onboarded&&(!S.demo||!S.welcomed))openOb()}
+ACTIONS.lookAround=()=>{S.welcomed=true;save();closeOb();render()};

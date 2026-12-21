@@ -112,3 +112,4 @@ textarea.field{font:14px/1.4 ui-monospace,monospace}
 .tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
 .leftover svg{width:20px;height:20px;flex:none}
 .btn svg{width:20px;height:20px;flex:none}.btn:has(svg){display:flex;gap:8px;align-items:center;justify-content:center}
+.obskip{display:block;margin:14px auto 0;min-height:44px}

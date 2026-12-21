@@ -79,3 +79,14 @@ test('the breakdown explains the number',()=>withPage({now:'2026-12-19T10:00'},a
   const t=await page.locator('#sheet').innerText();
   assert.match(t,/You told us you had/);assert.match(t,/£1,300\.00/);assert.match(t,/£100\.00/);
 }));
+
+test('a quick double tap on a category saves one spend, and Undo removes it',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
+  await load(page,base,{v:1,onboarded:true,demo:false,settings:{pay:200000,payRule:{type:'date',day:1},savePlan:0},bills:[],spends:[],goals:[],allow:{},confirmed:{}});
+  await page.click('[data-act=spend]');for(const k of ['4','.','5'])await page.click(`[data-pad="${k}"]`);
+  await page.locator('#sheet [data-cat]').first().dblclick();await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(()=>S.spends.length),1,'double tap saves once');
+  assert.equal(await page.evaluate(()=>S.spends[0].amount),450);
+  await page.click('#toastU');await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(()=>S.spends.length),0,'undo removes the spend');
+  assert.match(await page.locator('#toastT').innerText(),/Spend removed/);
+}));
