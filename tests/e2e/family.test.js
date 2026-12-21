@@ -44,3 +44,19 @@ test('money help follows the phone\'s country',()=>withPage({now:'2026-12-19T10:
   await load(page,base,st());await page.click('#tabs [data-tab=you]');
   assert.match(await page.locator('#v-you').innerText(),/National Debt Helpline/);
 }));
+
+test('opened from another Pulse app on Android, Today explains the borrowed colours and can be hidden',()=>withPage({now:'2026-12-19T10:00'},async({page,errors})=>{
+  await page.addInitScript(()=>{Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile'});
+    Object.defineProperty(document,'referrer',{get:()=>'https://nchain85-boop.github.io/pulse-fitness/#today'})});
+  await load(page,base,st());
+  const tip=page.locator('#v-today .fam-a2hs');
+  assert.match(await tip.innerText(),/Give Pulse Money its own colour[\s\S]*opened this from Pulse Fitness[\s\S]*Add to Home screen/);
+  await tip.locator('[data-famhide]').click();assert.equal(await tip.count(),0);
+  await page.reload();await page.waitForTimeout(300);assert.equal(await page.locator('#v-today .fam-a2hs').count(),0);
+  assert.deepEqual(errors,[]);
+}));
+
+test('no colour tip when opened directly on Android',()=>withPage({now:'2026-12-19T10:00'},async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile'}));
+  await load(page,base,st());assert.equal(await page.locator('#v-today .fam-a2hs').count(),0);
+}));
